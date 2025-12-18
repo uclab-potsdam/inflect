@@ -1,0 +1,873 @@
+/* Theme styles extracted from index.html
+   Contains fonts, typography, colors, and element-level theme rules.
+   Layout/positioning rules remain in index.html inline style.
+*/
+
+@import url('https://fonts.googleapis.com/css2?family=David+Libre:wght@400;500;700&display=swap');
+
+/* @font-face {
+    font-family: "Fedra Sans";
+    src: url("fonts/FedraSansHL-Book.woff2") format("woff2-variations");
+    font-style: normal;
+    font-weight: 400;
+}
+
+@font-face {
+    font-family: "Fedra Serif";
+    src: url("fonts/FedraSerifHL-Book.woff2") format("woff2-variations");
+    font-style: normal;
+    font-weight: 400;
+} */
+
+@font-face {
+    font-family: "Levit_1950";
+    src: url("fonts/Levit_1950-BlackExtended.woff") format("woff2-variations");
+    font-style: normal;
+    font-weight: bold;
+}
+@font-face {
+    font-family: "Heb_hand";
+    src: url("fonts/gadi-almog-regular-aaa.woff2") format("woff2-variations");
+    font-style: normal;
+    font-weight: regular;
+}
+/* Hide paragraphs that contain only a single empty anchor element with no other content */
+/* Use visibility:hidden + height:0 instead of display:none to preserve IntersectionObserver functionality */
+p.no-text {
+    visibility: hidden;
+    height: 0;
+    overflow: hidden;
+    margin: 0;
+    padding: 0;
+}
+
+/* Hide paragraphs that ONLY contain empty links (for inflection) - no text content */
+/* IMPORTANT: Don't use display:none - it breaks IntersectionObserver for inflection links */
+/* This targets paragraphs that are themselves empty (only whitespace) but contain empty anchor elements */
+/* We cannot reliably detect text nodes with CSS :has(), so we use a class-based approach instead */
+p.inflection-only {
+    visibility: hidden;
+    height: 0;
+    overflow: hidden;
+    margin: 0;
+    padding: 0;
+}
+
+html, body {
+    font-family: 'David Libre', 'Fedra Serif', serif;
+    direction: rtl;
+    font-weight: 250;
+    font-size: calc(1vw + 1vh);
+    background-color: #333;
+    margin: 0;
+    padding: 0;
+}
+
+code, pre, kbd, samp, tt, textarea {
+    font-family: "AtkinsonMono", monospace;
+}
+
+a.img {
+    float: left; width: 0; height: 0;            
+}
+
+section img {
+    max-width: 100%;
+}
+
+strong { font-weight: 700; }
+
+h1, h2, h3 { font-family: Levit_1950, sans-serif; font-feature-settings: 'calt' off;}
+h1 { font-size: 2.4em; font-weight: 700; margin-bottom: 0;}
+h2 { font-size: 1.8em; }
+h3 { font-size: 1.4em; }
+h4 { font-size: 1.2em; }
+h2, h3, h4 { font-weight: 700; }
+
+section {
+    /* theme: color, text-shadow */
+    color: #fff;
+    /* stronger multi-layer shadow for improved contrast against bright iframe content */
+    text-shadow: 0 1px 0 rgba(0,0,0,0.85),   /* tight dark outline */
+                 0 2px 4px rgba(0,0,0,0.55),  /* soft drop shadow */
+                 0 6px 16px rgba(0,0,0,0.35);
+    /* small stroke fallback for WebKit browsers to further improve separation */
+}
+
+section p{
+    padding: .4em .8em .4em;
+    border-right: 8px solid #FA5F5F;
+    margin: 0;
+}
+
+section.title-section h1 em{
+    font-size: 0.8em;
+    /* margin-bottom: 0.5em; */
+    display: block;
+    color: #FA5F5F;
+    font-style: normal;
+}
+
+section.title-section h1{
+    line-height: 0.75em;
+    color: #fff;
+}
+
+section.title-section p{
+    border: 0;
+}
+
+section.subheader,
+body.content-top section.subheader {
+    text-align: center;
+    max-width: 100%;
+    justify-content: center;
+}
+
+section.subheader h2 {
+    z-index: 1000;
+}
+
+section.meta p {
+    background: #000;
+    font-size: 1em;
+}
+
+section > a.thumb{
+    display: block;
+    background-color: #000;
+    background-image: image-set(
+        url(assets/thumb_report_he.png) 1x,
+        url(assets/thumb_report_he@2x.png) 2x
+    );
+    background-repeat: no-repeat;
+    background-position: right 8px bottom 0;
+    border-right: #FA5F5F 8px solid;
+    padding: 16px 200px 8px 32px;
+    color:#FA5F5F;
+    min-height: 96px;
+    cursor: pointer;
+    text-shadow: none;
+    text-decoration: none;
+    font-family: 'David Libre', 'Fedra Serif', serif;
+    position: relative;
+}
+
+a.thumb::after {
+    content: "";
+    height: 30px;
+    width: 30px;
+    position: absolute;
+    top: 50%;
+    left: 4px;
+    background-image: url(assets/external-link.svg);
+    background-size: contain;
+    margin-top: -15px;
+}
+
+section.title-section > a.thumb{
+    text-align: right;
+    margin: 40px auto;
+    display: block;
+    position: absolute;
+    bottom: 10vh;
+    transform: translateX(-50%) translateY(0);
+    left: 50%;
+}
+
+section > a.thumb:hover{
+    background-color: #FA5F5F;
+    background-repeat: no-repeat;
+    color: #000;
+}
+
+section > a.thumb:hover:after {
+    background-image: url(assets/external-link_hover.svg) !important;
+}
+
+section > a.thumb strong{
+    display: block;
+    color: #fff;
+}
+
+section.gofundme p{
+    border-right: #02A85C 8px solid;
+}
+
+section.gofundme > a.thumb{
+    background-color: #000;
+    background-image: image-set(
+        url(assets/thumb_gfm.png) 1x,
+        url(assets/thumb_gfm@2x.png) 2x
+    );
+    background-repeat: no-repeat;
+    background-position: right bottom;
+    border-right: #02A85C 8px solid;
+    color:#02A85C;
+}
+
+section.gofundme > a.thumb::after{
+    background-image: url(assets/external-link_gfm.svg);
+}
+
+section.gofundme > a.thumb:hover{
+    background-color: #02A85C;
+    color: #000;
+}
+
+section.testimony {
+    font-family: "Heb_hand", "Shadows Into Light Two", cursive;
+    max-width: 40vw;
+}
+
+section.testimony p{
+    font-size: 1.2em;
+    background-image: repeating-linear-gradient(0deg, #FA5F5F66, #FA5F5F66 2px, transparent 2px, transparent);
+    background-size: 1.5em 1.5em;
+    background-color: rgba(250, 95, 95, 0);
+    background-position-y: 1.5em;
+    border-right: 4px solid #FA5F5F;
+}
+
+section.testimony p:last-child{
+    margin-bottom: 2em;
+}
+
+section.closing {
+    
+}
+
+section.closing h2 {
+    font-size: 24px;
+    color: #FA5F5F;
+    line-height: 1em;
+}
+
+section.closing h3 {
+   font-size: 18px;
+    line-height: 1em;
+}
+
+section.closing > a.thumb{
+    padding: 130px 16px 8px;
+    background-position: top 8px right 8px;
+    min-height: auto;
+    font-size: 1em;
+}
+
+section.closing > a.thumb::after{
+    top: 32px;
+    left: 16px
+}
+
+section.closing ul {
+    margin-top: 0;
+    padding: 1em 48px;
+    border-right: #FA5F5F 8px solid;
+    color: #FA5F5F;
+}
+
+section.closing.thumb ul {
+    list-style: decimal-leading-zero;
+    background-color: #000;
+}
+
+section.closing ul a {
+    color: #fff;
+    text-decoration: none;
+}
+
+section.closing ul a:hover {
+    color: #FA5F5F;
+    text-decoration: underline;
+}
+
+/* used as placeholder */
+section p code { 
+    font-family: inherit;
+    text-shadow: none;
+    text-decoration: underline wavy;
+    text-decoration-color: #ff0095;
+}
+
+section.title-section h1,
+section.title-section h2 {
+    margin: 64px 0 0;
+    font-weight: 700;
+}
+
+section.title-section>#scroll-indicator,
+section.title-section>.logo{
+    position: fixed;
+    left: 50%;
+    top: 0;
+    transform: translateX(-50%) translateY(-100%);
+    height: 15vh;
+    max-width: none;
+    transition: all 0.4s ease;
+}
+
+section.title-section.current>#scroll-indicator,
+section.title-section.current>.logo {
+    top: 2vh;
+    transform: translateX(-50%) translateY(0);
+}
+
+section.end .logo {
+    position: sticky;
+    top: 45%;
+    text-align: center;
+}
+
+section.end{
+    max-width: 100%;
+}
+
+section.title-section>#scroll-indicator{
+    top: auto !important;
+    bottom: 0;
+    transform: translateX(-50%) translateY(100%);
+    height: 5vh;
+}
+
+section.title-section.current>#scroll-indicator{
+    bottom: 2vh;
+    transform: translateX(-50%) translateY(0);
+}
+
+div#lang {
+    margin: 40px 0;
+}
+
+div#lang a {
+    color: #FA5F5F;
+    padding: 0 8px;
+    text-decoration: none;
+    font-weight: 700;
+}
+
+div#lang a:hover {
+    color: #fff;
+}
+
+p {
+    font-size: 1.25em;
+    line-height: 1.5em;
+}
+
+/* Ensure headings and other prominent text also get the stronger shadow */
+h1, h2, h3, h4, p, .typewriter, section.testimony p {
+    text-shadow: 
+        0 1px 0 rgba(0,0,0,0.100), 
+        0 2px 4px rgba(0,0,0,0.95), 
+        0 4px 8px rgba(0,0,0,0.9),
+        0 8px 20px rgba(0,0,0,0.85),
+        0 -2px 10px rgba(0,0,0,0.8);
+}
+
+a {
+    color: #eee;
+}
+
+ul, ol {
+    padding-left: 1em;
+}
+
+li { padding-bottom: 0.5em; }
+li li { padding-bottom: 0; }
+
+a.dontinflect { color: #555; }
+a.dontinflect:hover { color: #000; }
+
+a.active {
+    cursor: default;
+    text-decoration: none;
+}
+
+footer {
+    bottom: 0;
+    display: block;
+    width: 100%;
+    text-align: right;
+    margin: 0;
+    padding: 0;
+    opacity: 0.33;
+    height: 7vh;
+    font-size: .85em;
+}
+
+footer a.dontinflect { color: #333; }
+        
+body.editing-mode main {
+    opacity: 0.15; /* 15% opacity */
+    pointer-events: none; /* allow clicking through */
+}
+
+/* Responsive theme tweaks */
+@media (max-width: 1000px) and (orientation: portrait) {
+    body {
+        font-size: calc(1.5vw + 1.5vh);
+    }
+}
+
+/* Typewriter styles */
+.typewriter {
+    white-space: pre-wrap; /* preserve spacing */
+    overflow: hidden;
+}
+.typewriter.cursor::after {
+    content: '';
+    display: inline-block;
+    width: 1ch;
+    background: currentColor;
+    margin-left: 2px;
+    animation: tw-blink 1s steps(1,start) infinite;
+}
+@keyframes tw-blink {
+    0%, 50% { opacity: 1; }
+    51%, 100% { opacity: 0; }
+}
+
+/* Layout rules from latest commit: make iframe and main match the committed appearance */
+main {
+    box-sizing: border-box;
+    position: absolute;
+    right: 0;
+    left: 0;
+    padding: 0;
+    margin: 0;
+}
+
+section {
+    margin: auto 0;
+    padding-right: 3vh;
+    max-width: 60vh;
+    color: #fff;
+    display: flex;
+    justify-content: flex-end;
+    flex-direction: column;
+}
+
+body.content-top section {
+    justify-content: flex-start;
+    margin-top: 8px;
+}
+
+section.title-section, section:last-of-type {
+    display: flex;
+    flex-direction: column;
+}
+
+section.title-section,
+body.content-top section.title-section {
+    justify-content: center;
+    text-align: center; 
+    max-width: 100%;
+}
+ 
+section.title-section {
+    padding: 0 0 15vh;
+    margin: 0 auto;
+}
+
+section:last-of-type {
+    min-height: 93vh;
+    margin-bottom: 0;
+}
+
+/* removed empty .big-pic rule (lint warning) */
+
+iframe#if {
+    top: 0;
+    height: 100vh;
+    width: 100%;
+    position: fixed;
+    background-color: transparent;
+    border: 0;
+    margin: 0;
+    padding: 0;
+}
+
+/* Dual iframe mode - background and foreground frames */
+#background-frame,
+#foreground-frame {
+    top: 0;
+    height: 100vh;
+    width: 100% !important;
+    position: fixed;
+    background-color: transparent;
+    border: 0;
+    margin: 0;
+    padding: 0;
+    display: none;
+}
+
+body.bg-edit #foreground-frame{
+    opacity: .25;
+    pointer-events: none;
+}
+
+body.fg-edit #background-frame{
+    pointer-events: none;
+}
+
+body.dual-iframe #background-frame,
+body.dual-iframe #foreground-frame {
+    display: block;
+}
+
+#background-frame {
+    z-index: 1;
+}
+
+#foreground-frame {
+    z-index: 2;
+    pointer-events: auto;
+}
+
+#foreground-frame.inactive {
+    pointer-events: none;
+}
+
+iframe {
+    transition: opacity 0.1s ease-in;
+}
+
+/* Hide timestamp labels in the opening section */
+
+#chapter-nav.ch01 .chapter-item.timestamp:hover .chapter-label{
+    opacity: 1;
+}
+
+.no-h h3,
+.no-h h4 {
+    visibility: hidden;
+    display: none;
+}
+
+/* Newsletter signup form tweaks */
+#mc_embed_signup{
+    background-color: #000;
+    font-size: 1em;
+    padding: .4em .8em 1.6em;
+    border-right: 8px solid #FA5F5F;
+    margin: 0;
+}
+
+#mc_embed_signup>form>div {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+}
+#mc_embed_signup>form>div>div{
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+#mc_embed_signup>form>div>div.indicates-required{
+    display: none;
+}
+
+#mc_embed_signup>form>div>div>input {
+    display: flex;
+    height: 48px;
+    padding: 8px;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    align-self: stretch;
+    border-radius: 4px;
+    border: 1px solid #FA5F5F;
+    background: rgba(0, 0, 0, 0.25);
+    font-size: 1em;
+    font-family: 'David Libre', 'Fedra Serif', serif;
+    color: #fff;
+}
+
+input#mce-EMAIL{
+    direction: ltr;
+}
+
+#mc_embed_signup>form>div>div>input.button{
+    border-radius: 4px;
+    border: 1px solid #FA5F5F;
+    background: #FA5F5F;
+    font-family: Levit_1950, sans-serif;
+    height: auto;
+    padding: 8px 0 16px;
+}
+
+@media (max-width: 1000px) and (orientation: portrait) {
+    /* On narrow portrait screens stack the main content above the iframe
+       with both covering the viewport. The iframe stays behind and is
+       pointer-events:none so the main layer receives interaction. */
+    iframe#if {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 80dvh; /* Use dvh (dynamic viewport) for Safari mobile UI */
+        z-index: 0;
+        pointer-events: none; /* don't intercept taps when covered */
+    }
+
+    /* Dual iframe mode - mobile layout */
+    #background-frame,
+    #foreground-frame {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 80dvh; /* Use dvh (dynamic viewport) for Safari mobile UI */
+        pointer-events: none; /* don't intercept taps when covered */
+    }
+
+    #background-frame {
+        z-index: 0;
+    }
+
+    #foreground-frame {
+        z-index: 1;
+    }
+
+    body>div#iframe-container:after {
+        content: '';
+        position: absolute;
+        top: 81dvh; /* Use dvh (dynamic viewport) for Safari mobile UI */
+        width: 100%;
+        height: 15dvh; /* Use dvh (dynamic viewport) for Safari mobile UI */
+        margin-top: -15dvh; /* Use dvh (dynamic viewport) for Safari mobile UI */
+        pointer-events: none;
+        background: linear-gradient(180deg, rgba(51, 51, 51, 0.00) 0%, #333 90%);
+        display: block;
+        z-index: 1;
+    }
+
+    main {
+        position: fixed; 
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100dvh; /* Use dvh (dynamic viewport) for Safari mobile UI */
+        padding: 5vw 3vw 5vw 7vw; /* leaving room for the navbar */
+        margin:  0 0;
+        z-index: 10;
+        background: linear-gradient(0deg, rgba(34, 34, 34, 0) 30%, rgba(34, 34, 34, 0.00) 55%);
+        overflow-x: hidden;
+        /* -webkit-backdrop-filter: blur(2px);
+        backdrop-filter: blur(2px); */
+    }
+
+    section {
+        margin: 0; /* spacing handled within main */
+        max-width: none;
+        height: 100dvh; /* Use dvh (dynamic viewport) for Safari mobile UI */
+        padding: 0; /* Use dvh (dynamic viewport) for Safari mobile UI */
+        justify-content: end;
+        overflow: hidden; /* hide scrolling on main if content overflows */
+        position: relative;
+    }
+
+    section.title-section {
+        justify-content: flex-end;
+        margin: 0;
+    }
+
+    section.title-section .logo img{
+        width: 75%;
+        height: 75%;
+    }
+
+    section.testimony{
+        max-width: none;
+        background: none;
+    }
+
+    section.subheader{
+        justify-content: center;
+        height: 100dvh; /* Use dvh (dynamic viewport) for Safari mobile UI */
+    }
+
+    section > a.thumb{
+        /* margin-bottom: 80px !important; */
+        transform: none !important;
+        left: auto !important;
+        padding: 16px 140px 16px 32px;
+        min-height: 48px;
+        background-size: 120px;
+        font-size: 0.9em;
+    }
+
+    section.title-section > h1{
+        margin-top: 240px;
+    }
+    section.title-section > div#lang{
+        margin: 40px 0 64px;
+    }
+
+    section.title-section > a.thumb{
+        position: relative;
+        margin-top: 64px;
+    }
+
+    section.closing > a.thumb{
+        padding: 96px 8px 8px;
+        font-size: 1em;
+    }
+
+    section.closing > ul {
+        padding: 1em 40px;
+    }
+
+    #mc_embed_signup>form>div>div>input {
+        height: 24px;
+    }
+
+    #mc_embed_signup {
+        margin-bottom: 0;
+    }
+
+    /* Body content-top mode adjustments */
+
+    body.content-top {
+        background-color: #222222;
+    }
+
+    body main {
+        background: linear-gradient(0deg, rgba(34, 34, 33, 0.00) 80%, #222 70%),linear-gradient(0deg, #222 0%, rgba(34, 34, 34, 0.00) 15%);
+    }
+
+    /*
+    body.content-top #background-frame, 
+    body.content-top #foreground-frame {
+        margin-top: 20dvh;
+        height: 80dvh;
+    }
+
+    body.content-top>div#iframe-container:after{
+        top: 0;
+        bottom: auto;
+        background: linear-gradient(0deg, #2220 0%, #222 30%);
+        margin: 0;
+        height: 30dvh;
+    }
+
+    body.content-top section {
+        margin: 0;
+        padding-top: 24px;
+    }
+
+    body.content-top section.title-section {
+        justify-content: flex-start;
+    }
+
+    body.content-top .inflect-caption {
+        bottom: 8px;
+        top: auto;
+    }
+    */
+
+    body.content-top section {
+        justify-content: end;
+        padding-bottom: 32px;
+    }
+
+    body.content-top .inflect-caption {
+        justify-content: start;
+        top: 16px;
+        bottom: auto;
+    }
+
+    section.end .logo {
+        width: 90vw;
+    }
+
+    body main{
+        background: none;
+    }
+
+    /* body.content-top section {
+        justify-content: end;
+        margin: 0;
+        padding-bottom: 24px;
+    }
+
+    body.content-top .inflect-caption {
+        top: 8px;
+        bottom: auto;
+    } */
+}
+
+/* Social Share Buttons */
+.share-section,
+body.content-top .share-section {
+    text-align: center;
+    margin: 2em auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.share-section p {
+    border: none !important;
+    padding: 0 !important;
+    background: none !important;
+    margin: 0 0 1.5em 0 !important;
+    font-size: 1.1em;
+}
+
+.share-buttons {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1em;
+    flex-wrap: wrap;
+    width: 100%;
+}
+
+.share-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background-color: #000;
+    border: 2px solid #FA5F5F;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.share-btn:hover {
+    background-color: #FA5F5F;
+    transform: scale(1.1);
+    box-shadow: 0 4px 16px rgba(250, 95, 95, 0.4);
+}
+
+.share-btn svg {
+    width: 28px;
+    height: 28px;
+    fill: #FA5F5F;
+    transition: fill 0.3s ease;
+}
+
+.share-btn:hover svg {
+    fill: #000;
+}
+
+@media (max-width: 768px) {
+    .share-btn {
+        width: 50px;
+        height: 50px;
+    }
+    
+    .share-btn svg {
+        width: 24px;
+        height: 24px;
+    }
+}
