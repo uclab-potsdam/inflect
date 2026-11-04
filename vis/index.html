@@ -129,6 +129,28 @@
             text-align: center;
         }
 
+        /* line icons, shared with the image editor in /img */
+        .button-text svg {
+            width: 14px;
+            height: 14px;
+            vertical-align: -2px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        /* current inflection color, shown on the Color button */
+        .button-text i.swatch {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+            vertical-align: -1px;
+            box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+        }
+
         button {
             height: 30px;
             width: 100px;
@@ -727,7 +749,7 @@
                 d3.select("#line-button")
                     .append("span")
                     .attr("class", "button-text")
-                    .html("<span> ⟋</span> Add Line")
+                    .html("<span><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M3 13 13 3\" /></svg></span> Add Line")
 
                 
                 var dist = 5.5;
@@ -747,7 +769,7 @@
                 d3.select("#annotation-div").append("textarea")
                     .attr("id", "infl-text-input")
                     .attr("type", "text")
-                    .attr("placeholder", "Enter Label Text Here")
+                    .attr("placeholder", "Enter Text Here")
                     .style("margin-bottom", "3px")
                     .style("border-color", inflection.col)
                     .on("focus", function() {
@@ -793,7 +815,7 @@
                 d3.select("#ann-button")
                     .append("span")
                     .attr("class", "button-text")
-                    .html("<span>&#x1F3F7;&#xFE0F;</span> Add Label")
+                    .html("<span><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M3.5 14 8 2.5 12.5 14M5.2 10h5.6\" /></svg></span> Text")
                     
                 // #endregion
 
@@ -812,7 +834,9 @@
                 d3.select("#col-button")
                     .append("span")
                     .attr("class", "button-text")
-                    .html("<span>🌈</span> Set Color")
+                    .html("<span><i class=\"swatch\" id=\"col-swatch\"></i></span> Color")
+
+                d3.select("#col-swatch").style("background", inflection.col)
 
                 d3.select("#col-button").append("input")
                     .attr("id", "infl-col-input")
@@ -846,7 +870,7 @@
                 d3.select("#hash-button")
                     .append("span")
                     .attr("class", "button-text")
-                    .html("<span>🔗</span> Copy Link")
+                    .html("<span><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\" style=\"stroke-width: 1.75\"><g transform=\"rotate(-45 8 8)\"><rect x=\"0.5\" y=\"5.5\" width=\"8.5\" height=\"5\" rx=\"2.5\" /><rect x=\"7\" y=\"5.5\" width=\"8.5\" height=\"5\" rx=\"2.5\" /></g></svg></span> Copy Link")
                     
                 // #endregion
 
@@ -876,7 +900,7 @@
                     d3.select("#reset-button")
                         .append("span")
                         .attr("class", "button-text")
-                        .html("<span>🧽</span> Reset")
+                        .html("<span><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M4 4l8 8M12 4l-8 8\" /></svg></span> Reset")
             // #endregion
 
                 
@@ -2315,6 +2339,7 @@
 
                 //Change UI
                 d3.select("#infl-text-input").style("border-color", colour)
+                d3.select("#col-swatch").style("background", colour)
 
             }
 

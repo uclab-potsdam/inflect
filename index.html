@@ -82,7 +82,7 @@
         iframe.active {
             z-index: 10;
             opacity: 1;
-            pointer-events: auto;
+            pointer-events: none;
         }
 
         #ifwrap {
@@ -92,6 +92,16 @@
             z-index: 2; 
             width: 66vw;
             height: 100vh;
+        }
+
+        #ifoverlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1000;
+            background: transparent;
         }
 
         h1 { font-size: 2.25rem; font-weight: 200; margin-bottom: 0;}
@@ -105,10 +115,11 @@
             background-color: rgb(242, 242, 242);
             box-sizing: border-box;
             position: absolute;
+            left: 66vw; /* starts where the iframe ends, also when a scrollbar takes up space */
             right: 0;
-            width: 33vw; 
-            padding: 0 1.5vw 0 3vw;
+            padding: 0 1.5vw 0 2vw;
             margin: 0;
+            overflow-wrap: anywhere; /* wrap long URLs and code instead of widening the page on phones */
         }
 
         section {
@@ -142,8 +153,10 @@
             padding-bottom: 0;         
         }
 
-        a.dontinflect { color: #555;}
+        a.dontinflect { color: #777; font-weight: 400;}
         a.dontinflect:hover { color: #000;}
+        /* keep the weight of bold text and headings around regular links */
+        :is(strong, h1, h2, h3, h4) a.dontinflect { font-weight: inherit; }
 
         a.active {
             cursor: default;
@@ -189,6 +202,134 @@
             66% { transform: translateY(0rem); }
         }
 
+        #menu-icon {
+            pointer-events: all;
+            position: fixed;
+            height: 1.75rem;
+            width: 1.75rem;
+            z-index: 1000;
+            cursor: pointer;
+            transition: all 0.2s;
+            right: 0;
+            top: 0;
+        }
+
+        .icon-1, .icon-2, .icon-3 {
+            position: absolute;
+            left: .33rem;
+            top: .85rem;
+            width: 1rem;
+            height: .1rem;
+            background-color: #bbb;
+            transition: all 0.2s;
+        }
+
+        .menu-open .icon-1, .menu-open .icon-2, .menu-open .icon-3 {
+            background-color: #ccc;
+        }
+
+        .icon-1 {
+            transform: translateY(-.33rem);
+        }
+
+        .icon-3 {
+            transform: translateY(.33rem);
+        }
+
+        .icon-1.a {
+            transform: rotate(45deg);
+        }
+
+        .icon-3.b {
+            transform: rotate(-45deg);
+        }
+
+        .icon-2.c {
+            opacity: 0;
+        }
+
+        .clear {
+            clear: both;
+        }
+
+        #menu {
+            z-index: 0;
+            position: fixed;
+            text-align: left;
+            pointer-events: none;
+            font-size: 1em;
+            top: 0;
+            left: 66vw;
+            right: 0;
+            height: 100vh;
+            background-color: #444;
+            opacity: 0;
+            transition: opacity 0.3s ease-in-out;
+            overflow-y: auto;
+            padding: 3rem;
+            box-sizing: border-box;
+        }
+
+        #menu.active {
+            z-index: 500;
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        body.menu-open {
+            overflow: hidden;
+        }
+
+        #anchors {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        #anchors a {
+            color: #fff;
+            text-decoration: none;
+            font-size: 1.35rem;
+            padding: 0.25rem 0;
+            opacity: 0.66;
+            transition: opacity 0.2s;
+        }
+
+        #anchors a:hover {
+            opacity: 1;
+        }
+
+        #anchors a.active {
+            font-weight: 500;
+        }
+
+        /* opens the current visualization in a new tab; hidden until an inflection sets its href */
+        #open-icon {
+            pointer-events: none;
+            padding: 0;
+            position: absolute;
+            height: 1.75rem;
+            width: 1.75rem;
+            z-index: 1100;
+            cursor: pointer;
+            transition: opacity 0.2s;
+            right: 0;
+            top: 0;
+            opacity: 0;
+            background-color: white;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='translate(0,-2)'%3E%3Cpath d='M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6'/%3E%3Cline x1='10' y1='14' x2='21' y2='3'/%3E%3Cpolyline points='15 3 21 3 21 9'/%3E%3C/g%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-size: 66%;
+            background-position: center;
+        }
+
+        #open-icon:not([href]) { display: none; }
+
+        #open-icon.visible, #open-icon:focus-visible {
+            opacity: 1;
+            pointer-events: all;
+        }
+
         @media (max-width: 1000px) and (orientation: portrait) {
             #scroll-hint { width: 100%; font-size: 2rem;}
 
@@ -210,12 +351,41 @@
             main {
                 position: relative; 
                 width: 100%; 
+                left: auto;
                 right: auto;        
                 padding: 0 7.5vw;                
                 margin-top: 50vh;
                 z-index: 1;
             }
 
+            #menu-icon {
+                right: 0rem;
+                top: 0rem;
+                z-index: 1000;
+                background-color: white;
+            }
+
+            .menu-open #menu-icon {
+                background-color: transparent;
+            }
+
+            #menu {
+                left: 0;
+                width: 100%;
+                top: 0;
+                height: 100vh;
+                padding: 5rem;
+            }
+
+            /* top left, so it does not collide with the menu icon */
+            #open-icon { right: auto; left: 0; }
+        }
+
+        /* hover effects only for devices that can hover, to avoid sticky states after taps */
+        @media (hover: hover) {
+            #menu-icon:hover div { background-color: #000; }
+            body.menu-open #menu-icon:hover div { background-color: #fff; }
+            #ifwrap:hover #open-icon { opacity: 1; pointer-events: all; }
         }
 
     </style>
@@ -225,7 +395,21 @@
 
 <div id="scroll-hint" class="animated">▼</div>
 
-<div id="ifwrap"></div>
+<div id="menu-icon" onclick="toggleMenu()">
+    <div class="icon-1" id="a"></div>
+    <div class="icon-2" id="b"></div>
+    <div class="icon-3" id="c"></div>
+    <div class="clear"></div>
+</div>
+
+<div id="menu">
+    <div id="anchors"></div>
+</div>
+
+<div id="ifwrap">
+    <a id="open-icon" title="Open in new tab" aria-label="Open visualization in new tab" target="_blank"></a>
+    <div id="ifoverlay"></div>
+</div>
 
 <main></main>
 
@@ -234,11 +418,202 @@
     let activeIframe = null;
     let activeBaseUrl = null;
     const ifwrap = document.getElementById('ifwrap');
+    const ifoverlay = document.getElementById('ifoverlay');
+    const openIcon = document.getElementById('open-icon');
     let ifUpdateTimeout = null;
     var fs = 16;
     
-    let preloadQueue = [];
-    let isPreloading = false;
+    function toggleMenu() {
+        document.getElementById("a").classList.toggle('a');
+        document.getElementById("b").classList.toggle('c');
+        document.getElementById("c").classList.toggle('b');
+        document.getElementById('menu').classList.toggle('active');
+        document.body.classList.toggle('menu-open');
+    }
+
+    function slugify(text) {
+        return text
+            .toString()
+            .toLowerCase()
+            .trim()
+            .replace(/\s+/g, '-')
+            .replace(/[^\w\-]+/g, '')
+            .replace(/\-\-+/g, '-')
+            .replace(/^-+/, '')
+            .replace(/-+$/, '');
+    }
+
+    function buildNavigation() {
+        const anchorsContainer = document.getElementById('anchors');
+        anchorsContainer.innerHTML = '';
+
+        // Add "Start" link
+        const startLink = document.createElement('a');
+        startLink.href = '#';
+        startLink.textContent = 'Start';
+        startLink.addEventListener('click', (e) => {
+            e.preventDefault();
+            window.scrollTo({ top: 0, behavior: 'instant' });
+            clearSectionHash();
+            toggleMenu();
+        });
+        anchorsContainer.appendChild(startLink);
+
+        // Get all sections and assign chapters
+        const sections = document.querySelectorAll('main section');
+        let currentChapter = null;
+        
+        sections.forEach((section, index) => {
+            if (index === 0) {
+                section.dataset.chapter = '';
+                return;
+            }
+
+            const h2 = section.querySelector('h2');
+            if (h2) {
+                const slug = 'sec_' + slugify(h2.textContent);
+                section.id = slug;
+                currentChapter = slug;
+
+                const link = document.createElement('a');
+                link.href = '#' + slug;
+                link.textContent = h2.textContent;
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const isMobilePortrait = window.matchMedia("(max-width: 1000px) and (orientation: portrait)").matches;
+                    if (isMobilePortrait) {
+                        const rect = section.getBoundingClientRect();
+                        const scrollTop = window.scrollY + rect.top - (window.innerHeight / 2);
+                        window.scrollTo({ top: scrollTop, behavior: 'instant' });
+                    } else {
+                        section.scrollIntoView({ behavior: 'instant' });
+                    }
+                    updateHashWithSection(slug);
+                    toggleMenu();
+                });
+                anchorsContainer.appendChild(link);
+            }
+            
+            section.dataset.chapter = currentChapter || '';
+        });
+        
+        // hide the menu icon when the story has no chapters
+        const menuIcon = document.getElementById('menu-icon');
+        if (anchorsContainer.children.length <= 1) {
+            menuIcon.style.display = 'none';
+        } else {
+            menuIcon.style.display = '';
+        }
+
+        initializeSectionObserver();
+    }
+    function clearSectionHash() {
+        const { file } = parseHash();
+        if (file) {
+            history.replaceState(null, '', '#' + file);
+        } else {
+            history.replaceState(null, '', window.location.pathname);
+        }
+    }
+
+    function updateHashWithSection(sectionId) {
+        const { file } = parseHash();
+        let newHash = sectionId;
+        if (file) {
+            newHash = sectionId + '&' + file;
+        }
+        history.replaceState(null, '', '#' + newHash);
+    }
+
+    function parseHash() {
+        const hash = window.location.hash.substring(1);
+        if (!hash) return { section: null, file: null };
+        
+        const parts = hash.split('&');
+        let section = null;
+        let file = null;
+        
+        parts.forEach(part => {
+            if (part.startsWith('sec_')) {
+                section = part;
+            } else if (part) {
+                file = part;
+            }
+        });
+        
+        return { section, file };
+    }
+
+    let currentActiveSection = null;
+
+    function initializeSectionObserver() {
+        const sections = document.querySelectorAll('main section');
+        const visibleSectionIndices = new Set();
+
+        // on mobile portrait, the text occupies the lower half of the screen
+        const isMobilePortrait = window.matchMedia("(max-width: 1000px) and (orientation: portrait)").matches;
+        const rootMargin = isMobilePortrait
+            ? '-55% 0px -25% 0px'
+            : '-20% 0px -60% 0px';
+        
+        const sectionObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                const index = Array.from(sections).indexOf(entry.target);
+                if (entry.isIntersecting) {
+                    visibleSectionIndices.add(index);
+                } else {
+                    visibleSectionIndices.delete(index);
+                }
+            });
+            
+            // Find the topmost visible section
+            let topmostIndex = null;
+            let topmostTop = Infinity;
+            visibleSectionIndices.forEach(index => {
+                const el = sections[index];
+                if (el) {
+                    const rect = el.getBoundingClientRect();
+                    if (rect.top < topmostTop) {
+                        topmostTop = rect.top;
+                        topmostIndex = index;
+                    }
+                }
+            });
+            
+            // Get the chapter for this section
+            const chapter = topmostIndex !== null ? sections[topmostIndex].dataset.chapter : null;
+            currentActiveSection = chapter || null;
+            updateActiveMenuItem(currentActiveSection);
+        }, {
+            rootMargin: rootMargin
+        });
+
+        sections.forEach(section => {
+            sectionObserver.observe(section);
+        });
+        
+        updateActiveMenuItem(null);
+    }
+
+    function updateActiveMenuItem(sectionId) {
+        const anchors = document.querySelectorAll('#anchors a');
+        anchors.forEach((anchor, index) => {
+            anchor.classList.remove('active');
+            if (index === 0 && !sectionId) {
+                anchor.classList.add('active');
+            } else if (sectionId && anchor.getAttribute('href') === '#' + sectionId) {
+                anchor.classList.add('active');
+            }
+        });
+    }
+
+    // Check if at top to highlight Start
+    function checkIfAtTop() {
+        if (window.scrollY < 100) {
+            currentActiveSection = null;
+            updateActiveMenuItem(null);
+        }
+    }
 
     function getBaseUrl(href) {
         const url = new URL(href, window.location.href);
@@ -246,9 +621,10 @@
         return url.href;
     }
 
-    function getOrCreateIframe(baseUrl) {
+    function getOrCreateIframe(baseUrl, initialSrc) {
         if (iframesByBaseUrl.has(baseUrl)) return iframesByBaseUrl.get(baseUrl);        
         const iframe = document.createElement('iframe');
+        iframe.src = initialSrc;  // <-- set src with full URL including hash
         ifwrap.appendChild(iframe);
         iframesByBaseUrl.set(baseUrl, iframe);
         return iframe;
@@ -291,12 +667,13 @@
 
     function setIframeIfPathChanged(newHref) {
         const newBaseUrl = getBaseUrl(newHref);
-        const iframe = getOrCreateIframe(newBaseUrl);
+        const isNew = !iframesByBaseUrl.has(newBaseUrl);
+        const iframe = getOrCreateIframe(newBaseUrl, newHref);
         
         clearTimeout(ifUpdateTimeout);
         
         ifUpdateTimeout = setTimeout(() => {
-            if (iframe.src !== newHref) {
+            if (!isNew && iframe.getAttribute('src') !== newHref) {
                 iframe.src = newHref;
             }
             
@@ -304,61 +681,6 @@
                 switchToIframe(iframe, newBaseUrl);
             }
         }, 50);
-    }
-
-    function processPreloadQueue() {
-        if (preloadQueue.length === 0) {
-            isPreloading = false;
-            return;
-        }
-        
-        isPreloading = true;
-        const baseUrl = preloadQueue.shift();
-        
-        // Skip if already loaded
-        if (iframesByBaseUrl.has(baseUrl)) {
-            setTimeout(processPreloadQueue, 0);
-            return;
-        }
-        
-        const iframe = getOrCreateIframe(baseUrl);
-        iframe.src = baseUrl;
-        
-        // Process next after load (or timeout as fallback)
-        let handled = false;
-        const onDone = () => {
-            if (handled) return;
-            handled = true;
-            setTimeout(processPreloadQueue, 100);
-        };
-        iframe.addEventListener('load', onDone, { once: true });
-        setTimeout(onDone, 5000);
-    }
-
-    function preloadAllBaseUrls() {
-        if (isPreloading) return;
-        
-        const links = document.querySelectorAll('a:not(.dontinflect)');
-        const baseUrls = new Set();
-        
-        links.forEach(link => {
-            if (link.href && link.href !== '') {
-                try {
-                    const baseUrl = getBaseUrl(link.href);
-                    baseUrls.add(baseUrl);
-                } catch (e) {
-                    // Invalid URL, skip
-                }
-            }
-        });
-        
-        baseUrls.forEach(baseUrl => {
-            if (baseUrl !== activeBaseUrl && !iframesByBaseUrl.has(baseUrl) && !preloadQueue.includes(baseUrl)) {
-                preloadQueue.push(baseUrl);
-            }
-        });
-        
-        processPreloadQueue();
     }
 
     function setFontSize() {
@@ -381,16 +703,19 @@
 
     async function renderMarkdown() {
         try {
-            const hash = window.location.hash.substring(1);
-            const file = hash ? hash : 'README';
+            const { section, file } = parseHash();
+            const fileToLoad = file ? file : 'README';
 
             var title = document.title.split(" · ")[0];
-            document.title = (file === "README") 
+            document.title = (fileToLoad === "README") 
                             ? title
-                            : `${title} · ${file}`;
+                            : `${title} · ${fileToLoad}`;
 
-            const response = await fetch(file + ".md"); 
+            const response = await fetch(fileToLoad + ".md"); 
             let text = await response.text();
+
+            // drop lines marked with <!-- hide in story -->, e.g. notes for readers of the plain Markdown file
+            text = text.replace(/^.*<!--\s*hide\s+in\s+story\s*-->.*(\r?\n|$)/gim, '');
 
             // split sections by two empty lines
             text = text.replace(/\s*\n\s*\n\s*\n\s*/g, '\n\n</section>\n\n<section>\n\n');
@@ -416,13 +741,29 @@
 
             transformInflectionImages();
             setSectionHeights();
+            buildNavigation();
             initializeObservers();
             
-            // Start preloading after initial render settles
-            setTimeout(preloadAllBaseUrls, 1000);
+            // Track current file
+            currentFile = fileToLoad;
 
-            // return to old position (localhost only)
-            if (location.hostname == "localhost") {
+            // Scroll to section if specified in hash
+            if (section) {
+                setTimeout(() => {
+                    const targetSection = document.getElementById(section);
+                    if (targetSection) {
+                        const isMobilePortrait = window.matchMedia("(max-width: 1000px) and (orientation: portrait)").matches;
+                        if (isMobilePortrait) {
+                            const rect = targetSection.getBoundingClientRect();
+                            const scrollTop = window.scrollY + rect.top - (window.innerHeight / 2);
+                            window.scrollTo({ top: scrollTop, behavior: 'instant' });
+                        } else {
+                            targetSection.scrollIntoView({ behavior: 'instant' });
+                        }
+                    }
+                }, 100);
+            } else if (location.hostname == "localhost") {
+                // return to old position (localhost only)
                 window.scrollTo(0, sessionStorage.getItem("scrollPosition") || 0);
             }
         } catch (error) {
@@ -430,15 +771,38 @@
         }
     }
 
+    let currentFile = null;
+
     window.addEventListener('hashchange', function(event) {
-        event.preventDefault();
-        window.scrollTo(0, 0);
-        if (location.hostname == "localhost") sessionStorage.setItem("scrollPosition", 0);
-        renderMarkdown();        
+        const { section, file } = parseHash();
+        const newFile = file || 'README';
+        
+        // Only re-render if the file changed
+        if (newFile !== currentFile) {
+            event.preventDefault();
+            window.scrollTo(0, 0);
+            if (location.hostname == "localhost") sessionStorage.setItem("scrollPosition", 0);
+            renderMarkdown();
+        } else if (section) {
+            // Just scroll to section if only section changed
+            const targetSection = document.getElementById(section);
+            if (targetSection) {
+                const isMobilePortrait = window.matchMedia("(max-width: 1000px) and (orientation: portrait)").matches;
+                if (isMobilePortrait) {
+                    const rect = targetSection.getBoundingClientRect();
+                    const scrollTop = window.scrollY + rect.top - (window.innerHeight / 2);
+                    window.scrollTo({ top: scrollTop, behavior: 'instant' });
+                } else {
+                    targetSection.scrollIntoView({ behavior: 'instant' });
+                }
+            }
+        }
     });
 
     document.addEventListener("scroll", (event) => {
         if (location.hostname == "localhost") sessionStorage.setItem("scrollPosition", window.scrollY);
+        checkIfAtTop();
+        openIcon.classList.remove('visible');
         if (window.scrollY > 5) {
             let scrollHint = document.querySelector('#scroll-hint');
             if (!scrollHint) return;
@@ -472,6 +836,7 @@
                     if (!visibleLink.classList.contains("dontinflect") && visibleLink.getAttribute("href") != "") {
                         visibleLink.classList.add('active');
                         setIframeIfPathChanged(visibleLink.href);
+                        openIcon.href = visibleLink.href;
                     }
                 } else {
                     entry.target.classList.remove("active");
@@ -481,15 +846,17 @@
             rootMargin: isMobilePortrait ? "-50% 0px 0px 0px" : "0px"
         });
 
-        const inflectLinks = document.querySelectorAll('a');
+        // Only observe links inside main, not menu anchors
+        const inflectLinks = document.querySelectorAll('main a');
         inflectLinks.forEach(link => {
             observer.observe(link);
 
             if (!link.classList.contains("dontinflect")) {
                 link.addEventListener('click', function(event) {                    
-                    document.querySelectorAll('a').forEach(a => a.classList.remove('active'));
+                    document.querySelectorAll('main a').forEach(a => a.classList.remove('active'));
                     link.classList.add('active');
                     setIframeIfPathChanged(link.href);
+                    openIcon.href = link.href;
                 });
             }
         });
@@ -517,7 +884,12 @@
 
     document.addEventListener('keydown', function(event) {
         if (event.key === 'Escape') {
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (document.getElementById('menu').classList.contains('active')) {
+                toggleMenu();
+            } else {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                clearSectionHash();
+            }
         } else if (
             event.key === 'ArrowDown' ||
             event.key === 'ArrowUp' ||
@@ -559,6 +931,11 @@
             lastWidth = window.innerWidth;
             lastHeight = window.innerHeight;                    
         }
+    });
+
+    // on touch devices, tapping the visualization reveals the open-in-new-tab icon
+    ifoverlay.addEventListener('click', function() {
+        if (window.matchMedia("(hover: none)").matches) openIcon.classList.toggle('visible');
     });
 
     setFontSize();

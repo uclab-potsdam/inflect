@@ -5,16 +5,15 @@
 
 !nflect is a web-based framework implementing inflections as a method to bridge the gap between data exploration and storytelling. By linking to specific views and annotations in visualizations, authors can embed insights from their data analysis within the narrative flow. 
 
-- **Open the <a href="https://uclab.fh-potsdam.de/inflect/">scrollytelling</a> version of this page**
-- Check out
-<a href="https://uclab.fh-potsdam.de/inflect/#visualizations">sample story</a> on visualization research
-- Read <a href="https://diglib.eg.org/handle/10.2312/evs20251088">short paper</a> presented at EuroVis 2025
-- Fork <a href="https://github.com/uclab-potsdam/inflect">repository</a> to create your own data story
+- **Open the <a href="https://uclab.fh-potsdam.de/inflect/">scrollytelling version</a> of this page** <!-- hide in story -->
+- Explore data stories on <a href="https://uclab.fh-potsdam.de/inflect/#visualizations">visualization research</a> and <a href="https://uclab.fh-potsdam.de/inflect/artonwikidata/">art on Wikidata</a>
+- Read the <a href="https://diglib.eg.org/handle/10.2312/evs20251088">EuroVis 2025 short paper</a>
+- Create a data story using this <a href="https://github.com/uclab-potsdam/inflect">repository</a>
 
 
 ### Inf... what?
 
-![img](img/#-430,-167,2663,2353&ff00d3&1445,130,1728,598,44,7,673,1005,762,1058,922,1933,1380,1130,1884,1374&&chart_overview.png)
+![img](img/#48,56,2231,2240&ff00d3&&677,106,667,99,615,89,518,89,422,101,307,101,242,111,199,130,194,187,223,218,254,238,340,266,408,275,689,272,717,256,730,222,730,171,718,127,705,104;1724,338,1711,189,1695,152,1661,124,1578,104,1482,103,1369,140,1346,155,1330,185,1322,245,1326,309,1342,352,1402,461,1451,541,1498,602,1558,649,1602,669,1663,678,1696,649,1736,575,1755,480,1755,362,1735,309;856,1030,803,1034,733,1070,708,1091,667,1144,650,1176,619,1268,595,1415,592,1553,632,1718,686,1863,720,1924,748,1955,780,1967,882,1967,933,1939,958,1902,977,1830,1019,1531,1012,1411,960,1172,916,1083,898,1059,886,1052;1719,1128,1677,1120,1571,1124,1421,1183,1382,1211,1376,1254,1385,1279,1435,1353,1499,1389,1546,1399,1861,1408,1876,1389,1889,1340,1887,1264,1856,1227,1728,1136;&chart_overview.png)
 
 An inflection is a subtle modulation of a visualization's graphical attributes—such as zoom levels, highlights, or annotations—that guide a reader's attention and anchor interpretative insights. 
 
@@ -25,19 +24,19 @@ As an exercise in inception, we highlighted the inflections visible in these Veg
 
 ## Overview
 
-The <a href="http://github.com/uclab-potsdam/inflect">!nflect repository</a> contains everything you need to host data stories with inflected visualizations on a static web server.
+The <a href="https://github.com/uclab-potsdam/inflect">!nflect repository</a> contains everything you need to host data stories with inflected visualizations on a static web server.
 
 The two key components are:
 
 - **Markdown** files containing the stories
 - **Vega-Lite** specifications for visualizations
 
-![img](img/#-329,-68,577,542&FF00D3&&&folder_structure.png)
+![img](img/#-184,-170,513,527&FF00D3&&&folder_structure.png)
 
 
 ### Folder structure
 
-![img](img/#-112,-43,380,315&FF00D3&27,8,115,132&&folder_structure.png)
+![img](img/#-114,-100,443,457&FF00D3&27,8,115,132&&folder_structure.png)
 
 If you take a closer look, you see three folders:
 
@@ -50,13 +49,13 @@ If you take a closer look, you see three folders:
 
 ### Story files
 
-![img](img/#-110,119,396,489&FF00D3&16,312,288,448,18,178,205,223&&folder_structure.png)
+![img](img/#-73,-54,395,415&ff00d3&18,267,276,350&&folder_structure.png)
 
 The Markdown files contain the source texts for the stories. They are stored at the root level of the framework's file structure. You are currently reading the content of `README.md`, which is the default file loaded when no other story file is specified.
 
-You can open a specific story file by adding its filename without the extension `.md` into the URL's hash. For example, the story file `visualizations.md` is opened with this URL:
+You can open a specific story file by adding its filename without the extension `.md` to the URL's hash. For example, the story file `visualizations.md` is opened with this URL:
 
-<a href="#visualizations">https://uclab.fh-potsdam.de/inflect/#visualizations</a>
+<a href="https://uclab.fh-potsdam.de/inflect/#visualizations">https://uclab.fh-potsdam.de/inflect/#visualizations</a>
 
 
 ## Getting started
@@ -99,8 +98,8 @@ The editor includes a reset button to remove all inflections. You can also use t
 
 ![img](img/#-41,47,1637,1204&FF00D3&931,171,1153,232&&scrollytelling.png) 
 
-- Create Markdown file (e.g., `my_story.md`) in root directory  
-- Draft narrative and embed links to inflected visualizations:<br>`see [this view](vis/#spec_file?hash)`
+- Create a Markdown file (e.g., `my_story.md`) in the root directory  
+- Draft your narrative and embed links to inflected visualizations:<br>`see [this view](vis/#spec_file?hash)`
 - Save and open your story in the browser with: `/#my_story` (without the extension `.md`)
 
 As you scroll along the story text, the framework automatically modulates the visualizations in sync with the paragraphs.
@@ -148,4 +147,4 @@ The framework relies on <a href="https://d3js.org">D3.js</a>, <a href="https://v
 
 The story text is rendered in <a href="https://www.brailleinstitute.org/freefont/">Atkinson Hyperlegible</a>.
 
-!nflect is <a href="http://github.com/uclab-potsdam/inflect">freely available</a> under an MIT license: provided 'as is', you can use it for whatever, and the creators take no liability.
+!nflect is <a href="https://github.com/uclab-potsdam/inflect">freely available</a> under an MIT license: provided 'as is', you can use it for whatever, and the creators take no liability.

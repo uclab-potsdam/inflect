@@ -2,10 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta
-    name="viewport"
-    content="width=device-width, initial-scale=1.0"
-  />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link
     rel="icon"
     type="image/svg+xml"
@@ -14,811 +11,1315 @@
   />
   <title>Inflective Image Viewer</title>
   <style>
-    html,
-    body {
-      font-family: 'HelveticaNeueLight', 'HelveticaNeue-Light',
-        'Helvetica Neue Light', 'HelveticaNeue', 'Helvetica Neue',
-        TeXGyreHerosRegular, Arial, sans-serif;
-      font-weight: 200;
-      font-size: calc(0.75vw + 0.75vh);
+    html, body {
       margin: 0;
       padding: 0;
-      overflow: hidden;
       width: 100%;
       height: 100%;
+      overflow: hidden;
       background: #fff;
     }
+
     canvas {
+      position: fixed;
+      inset: 0;
       display: block;
+      touch-action: none;
       cursor: grab;
-      z-index: 1;
     }
+    canvas.grabbing { cursor: grabbing; }
+    canvas.drawing { cursor: crosshair; }
+    canvas.movable { cursor: move; }
 
-    /* If inside an iframe, hide the nav and remove the grab cursor */
-    body.frame canvas {
-      cursor: default;
-    }
-    body.frame nav {
-      display: none;
-    }
+    /* inside a story: no tools, no pointer feedback */
+    body.frame canvas { cursor: default; }
+    body.frame .inflect_ui { display: none; }
 
-    nav {
-      padding: 0.5em;
-      background-color: #ccc;
-      z-index: 2;
+    /* ---- panel, matching the chart editor in /vis ---- */
+    .inflect_ui {
       position: fixed;
       top: 0;
       right: 0;
-      text-align: right;
+      max-height: 100%;
+      overflow-y: auto;
+      z-index: 2;
+      padding: 5px 10px 0px 10px;
+      background-color: #dedede;
+      font-family: sans-serif !important;
+      font-size: 16px;
+      width: 220px;
     }
-    #color {
-      width: 3em;
-      height: 2em;
+
+    h1 {
+      font-family: sans-serif;
+      font-size: 18px;
+      font-weight: 550;
+      margin-bottom: 5px;
+      margin-top: 5px;
     }
-    #box,
-    #arr,
-    #none {
-      margin: 0 1em;
+
+    .infl-ui-div {
+      display: block;
+    }
+
+    .infl-ui-div.pair {
+      display: flex;
+      gap: 10px;
+    }
+
+    .infl-note {
+      font-size: 13px;
+    }
+
+    /* groups of related controls, separated by a bit of space */
+    .infl-group {
+      display: flow-root; /* keep the last button's margin, so all gaps match */
+      margin-bottom: 14px;
+    }
+
+    .infl-field-label {
+      display: block;
+      font-size: 13px;
+      cursor: help;
+    }
+
+    #infl-text-input,
+    #infl-url-input {
+      border-radius: 0px;
+      outline: none;
+      border-width: 2px;
+      border-style: solid;
+      -webkit-transition: .2s;
+      transition: .2s;
+      width: 200px;
+      margin-top: 5px;
+      margin-bottom: 3px;
+    }
+
+    #infl-text-input { height: 35px; }
+    #infl-url-input { height: 26px; border-color: #999; }
+    #infl-url-input:focus { border-color: black; }
+    #infl-url-input.error { border-color: #d00; }
+
+    .button-text {
+      vertical-align: middle;
+    }
+
+    .button-text span {
+      display: inline-block;
+      width: 20px;
+      text-align: center;
+    }
+
+    /* line icons, sized like the emoji icons */
+    .button-text svg {
+      width: 14px;
+      height: 14px;
+      vertical-align: -2px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* current annotation color, shown on the Color button */
+    .button-text i.swatch {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      vertical-align: -1px;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+    }
+
+    button {
+      height: 30px;
+      width: 100px;
+      white-space: nowrap;
+      text-align: left;
+      background-color: #cccccc;
+      border: none;
+      color: black;
+      cursor: pointer;
+      display: block;
+      border-top: 1px #eee solid;
+      border-left: 1px #eee solid;
+      border-bottom: 1px #999 solid;
+      border-right: 1px #999 solid;
+      border-radius: 4px;
+      margin-bottom: 8px;
+    }
+
+    button:hover {
+      background-color: #bcbbbb;
+    }
+
+    /* pressed look, also used for the selected tool */
+    button:active,
+    button.pressed {
+      background-color: #979595;
+      border-bottom: 1px #eee solid;
+      border-right: 1px #eee solid;
+      border-top: 1px #555 solid;
+      border-left: 1px #555 solid;
+      margin-bottom: 8px;
+    }
+
+    button:disabled {
+      opacity: .5;
+      cursor: default;
+    }
+
+    /* thickness selector, styled like the buttons */
+    .select-button {
+      position: relative;
+      width: 100px;
+      height: 30px;
+      margin-bottom: 8px;
+    }
+
+    .select-button select {
+      -webkit-appearance: none;
+      appearance: none;
+      box-sizing: border-box;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 1px 18px 1px 28px;
+      /* font is copied from the buttons at startup, as browsers use different button fonts */
+      color: black;
+      background-color: #cccccc;
+      border: none;
+      border-top: 1px #eee solid;
+      border-left: 1px #eee solid;
+      border-bottom: 1px #999 solid;
+      border-right: 1px #999 solid;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .select-button select:hover {
+      background-color: #bcbbbb;
+    }
+
+    .select-button .button-text,
+    .select-button .caret {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+      line-height: 0;
+    }
+
+    .select-button .button-text { left: 7px; }
+    .select-button .caret { right: 6px; }
+    .select-button .caret svg {
+      width: 10px;
+      height: 10px;
+      fill: none;
+      stroke: currentColor;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    #infl-col-input {
+      opacity: 0;
+      position: absolute;
+      width: 0;
+      height: 0;
+      padding: 0;
+      margin: 0;
+      border: none;
     }
   </style>
 </head>
 <body>
-  <canvas id="imageViewer"></canvas>
-  <nav>
-    <label for="color">Color</label>
-    <input id="color" type="color" value="#ff0000" /><br />
-    <label for="arr">Line</label>
-    <input type="radio" id="arr" name="tool" value="arrow" /> <br />
-    <label for="box">Box</label>
-    <input type="radio" id="box" name="tool" value="box" /> <br />
-    <label for="none">Pan</label>
-    <input
-      type="radio"
-      id="none"
-      name="tool"
-      value="none"
-      checked
-    />
-  </nav>
+  <canvas id="canvas"></canvas>
+
+  <div class="inflect_ui" id="panel">
+    <div style="margin-bottom: 5px">
+      <h1>INFLECT THIS IMAGE</h1>
+    </div>
+
+    <div class="infl-ui-div infl-note">
+      <p>Zoom in and out via scrollwheel or respective gesture on trackpad. Everything inside the dashed frame is always shown, on any screen.</p>
+    </div>
+
+    <!-- image -->
+    <div class="infl-ui-div infl-group">
+      <label class="infl-field-label" for="infl-url-input"
+        title="File name of an image in /img/, or a full URL (web address). You can also paste an image URL anywhere on the page.">Image</label>
+      <input id="infl-url-input" type="text" spellcheck="false" autocomplete="off"
+        placeholder="file name or URL"
+        title="File name of an image in /img/, or a full URL (web address)" />
+    </div>
+
+    <!-- text labels -->
+    <div class="infl-ui-div infl-group">
+      <textarea id="infl-text-input" placeholder="Enter Text Here"></textarea>
+      <button id="ann-button" title="Add the text in the middle, then drag it into place">
+        <span class="button-text"><span>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 14 8 2.5 12.5 14M5.2 10h5.6" /></svg>
+        </span> Text</span>
+      </button>
+    </div>
+
+    <!-- drawing -->
+    <div class="infl-group">
+      <div class="infl-ui-div pair">
+        <button data-tool="box" title="Draw boxes (B), hold Shift for squares"><span class="button-text"><span>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="4" width="12" height="8" rx="0.5" /></svg>
+        </span> Box</span></button>
+        <button data-tool="ellipse" title="Draw ellipses (E), hold Shift for circles"><span class="button-text"><span>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="8" rx="6" ry="4.5" /></svg>
+        </span> Ellipse</span></button>
+      </div>
+      <div class="infl-ui-div pair">
+        <button data-tool="line" title="Draw straight lines (L)"><span class="button-text"><span>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3" /></svg>
+        </span> Line</span></button>
+        <button data-tool="draw" title="Draw freehand (D)"><span class="button-text"><span>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 11c2-6 4-7 5-3s3 5 7-3" /></svg>
+        </span> Draw</span></button>
+      </div>
+      <div class="infl-ui-div pair">
+        <button id="col-button" title="Color of all annotations"><span class="button-text"><span><i class="swatch" id="col-swatch"></i></span> Color</span></button>
+        <input id="infl-col-input" type="color" tabindex="-1" aria-hidden="true" />
+        <div class="select-button" title="Line thickness of all annotations">
+          <select id="infl-weight-input" aria-label="Line thickness">
+            <option value="0.5">Thin</option>
+            <option value="1">Regular</option>
+            <option value="2">Thick</option>
+          </select>
+          <span class="button-text"><span>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path id="infl-weight-icon" d="M2.5 8h11" /></svg>
+          </span></span>
+          <span class="caret"><svg viewBox="0 0 16 16" aria-hidden="true" style="stroke-width: 2"><path d="M4 6l4 4 4-4" /></svg></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- view -->
+    <div class="infl-group">
+      <div class="infl-ui-div pair">
+        <button data-tool="pan" title="Drag to move the image (H, or hold space)"><span class="button-text"><span>
+          <svg viewBox="0 0 24 24" aria-hidden="true" style="stroke-width: 1.9; width: 16px; height: 16px; vertical-align: -3px"><path d="M7 14.5V7.1a1.6 1.6 0 0 1 3.2 0V11M10.2 11V5.1a1.6 1.6 0 0 1 3.2 0V11M13.4 11V6.1a1.6 1.6 0 0 1 3.2 0v5.4M16.6 11.5V8.6a1.6 1.6 0 0 1 3.2 0V15a6.5 6.5 0 0 1-6.5 6.5H12a5.5 5.5 0 0 1-3.9-1.6L2.6 14.4a1.6 1.6 0 0 1 2.26-2.26L7 14.3" /></svg>
+        </span> Pan</span></button>
+        <button id="fit-button" title="Show the whole image (F)"><span class="button-text"><span>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" /></svg>
+        </span> Full Image</span></button>
+      </div>
+      <div class="infl-ui-div pair">
+        <button id="zoom-out-button" title="Zoom out (−)"><span class="button-text"><span>
+          <svg viewBox="0 0 16 16" aria-hidden="true" style="stroke-width: 1.5"><circle cx="7" cy="7" r="5.5" /><path d="M11 11l3 3M4.5 7h5" /></svg>
+        </span> Zoom Out</span></button>
+        <button id="zoom-in-button" title="Zoom in (+)"><span class="button-text"><span>
+          <svg viewBox="0 0 16 16" aria-hidden="true" style="stroke-width: 1.5"><circle cx="7" cy="7" r="5.5" /><path d="M11 11l3 3M4.5 7h5M7 4.5v5" /></svg>
+        </span> Zoom In</span></button>
+      </div>
+    </div>
+
+    <!-- history and output -->
+    <div class="infl-group">
+      <div class="infl-ui-div pair">
+        <button id="undo-button" title="Undo (⌘Z / Ctrl+Z)"><span class="button-text"><span>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2.5 1.5 6 5 9.5M1.5 6H10a4 4 0 0 1 0 8H6.5" /></svg>
+        </span> Undo</span></button>
+        <button id="redo-button" title="Redo (⇧⌘Z / Ctrl+Y)"><span class="button-text"><span>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2.5 14.5 6 11 9.5M14.5 6H6a4 4 0 0 0 0 8h3.5" /></svg>
+        </span> Redo</span></button>
+      </div>
+      <div class="infl-ui-div pair">
+        <button id="hash-button" title="Copy the link to paste into your story"><span class="button-text"><span>
+          <svg viewBox="0 0 16 16" aria-hidden="true" style="stroke-width: 1.75"><g transform="rotate(-45 8 8)"><rect x="0.5" y="5.5" width="8.5" height="5" rx="2.5" /><rect x="7" y="5.5" width="8.5" height="5" rx="2.5" /></g></svg>
+        </span> Copy Link</span></button>
+        <button id="reset-button" title="Remove all annotations and show the whole image"><span class="button-text"><span>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+        </span> Reset</span></button>
+      </div>
+    </div>
+
+    <div class="infl-ui-div infl-note">
+      <p>Double-click element to remove it.</p>
+    </div>
+  </div>
 
   <script>
-    // ---------------------------------------------------------------------
-    // Basic Setup
-    // ---------------------------------------------------------------------
-    const canvas = document.getElementById('imageViewer');
+  (() => {
+    'use strict';
+
+    // -------------------------------------------------------------------
+    // Setup and state
+    // -------------------------------------------------------------------
+    const inFrame = window.self !== window.top; // inside a story?
+    if (inFrame) document.body.classList.add('frame');
+    const editing = !inFrame;
+
+    const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
-    const colorInput = document.getElementById('color');
-    const toolInputs = document.querySelectorAll('input[name="tool"]');
+    const panel = document.getElementById('panel');
+    const urlInput = document.getElementById('infl-url-input');
+    const textInput = document.getElementById('infl-text-input');
+    const colorInput = document.getElementById('infl-col-input');
+    const weightInput = document.getElementById('infl-weight-input');
+    const weightIcon = document.getElementById('infl-weight-icon');
+    const undoButton = document.getElementById('undo-button');
 
-    const pixelRatio = window.devicePixelRatio || 1;
-    const inFrame = window.self !== window.top; // Are we in an iframe?
+    // give the thickness dropdown the same font as the buttons next to it
+    const colButton = document.getElementById('col-button');
+    const buttonFont = getComputedStyle(colButton);
+    ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing'].forEach((p) => {
+      weightInput.style[p] = buttonFont[p];
+    });
+    // and put its icon exactly where the buttons have theirs (button padding differs between browsers)
+    const colIcon = colButton.querySelector('.button-text > span');
+    if (colButton.offsetWidth) {
+      document.querySelector('.select-button .button-text').style.left =
+        (colIcon.getBoundingClientRect().left - colButton.getBoundingClientRect().left) + 'px';
+    }
+    const copyButton = document.getElementById('hash-button');
+    const toolButtons = [...document.querySelectorAll('[data-tool]')];
 
-    // If we're in a frame, hide the controls
-    if (inFrame) {
-      document.body.classList.add('frame');
+    const DEFAULT_COLOR = 'ff00d3'; // magenta, as in the chart editor
+    const ZOOM_DURATION = 1000;  // view transitions inside a story
+    const FADE_DURATION = 150;   // image swaps
+
+    let W = 0, H = 0, pr = 1;    // viewport in CSS px, device pixel ratio
+    let image = null;            // loaded HTMLImageElement
+    let imageUrl = '';
+    let imageAlpha = 1;
+    let view = null;             // {cx, cy, w, h} in image px; null = whole image
+    let annotations = emptyAnnotations();
+    let annotAlpha = 1;
+    let prevAnnotations = null;  // fading out during transitions
+    let prevAlpha = 0;
+    let draft = null;            // shape being drawn
+    let gesture = null;          // active pointer interaction
+    let tool = 'pan';
+    let spaceDown = false;
+    let animToken = 0;           // bumped to cancel running animations
+    let lastHash = null;
+    let message = '';
+    let wheelTimer = null;
+
+    const clamp01 = (t) => Math.max(0, Math.min(1, t));
+    const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    const round = Math.round;
+
+    // -------------------------------------------------------------------
+    // Hash format:  view & color & boxes & lines [& labels] & url
+    //   view    x1,y1,x2,y2 in image px; empty = whole image
+    //   color   rrggbb, or rrggbb,weight for thin (0.5) or thick (2) strokes
+    //   boxes   x1,y1,x2,y2,...           (boxes only)
+    //           or boxes;ellipses         (ellipses as x1,y1,x2,y2 of their bounds)
+    //   lines   x1,y1,x2,y2,...           (straight lines only)
+    //           or x,y,x,y,...;x,y,...;   (polylines, each ended by ;)
+    //   labels  x,y,text;x,y,text;        (only present when there are labels)
+    // -------------------------------------------------------------------
+    const WEIGHTS = [0.5, 1, 2];
+
+    function emptyAnnotations(color = DEFAULT_COLOR, weight = 1) {
+      return { color, weight, boxes: [], ellipses: [], lines: [], labels: [] };
     }
 
-    let lineWidth =
-      (parseInt(window.getComputedStyle(document.body).fontSize, 10) /
-        7.5) *
-      pixelRatio;
-    let interactiveChange = false;
-
-    // The current image (old) and its URL
-    let currentUrl = null;
-    let image = new Image();
-
-    // Pan/zoom "view" in image coords
-    let view = { topLeft: [0, 0], bottomRight: [0, 0] };
-
-    let isDragging = false;
-    let startDrag = null;
-
-    const ANIMATION_DURATION = 1000; // used for pan/zoom if same URL changes
-
-    // Durations for fade out/in
-    const FADE_OUT_DURATION = 100;
-    const FADE_IN_DURATION = 100;
-
-    // ---------------------------------------------------------------------
-    // Animation cancel token
-    // ---------------------------------------------------------------------
-    // Each time we start a new animation or hashchange, increment this
-    // so that older animations exit early if they see the token changed.
-    let animationCancelToken = 0;
-
-    // ---------------------------------------------------------------------
-    // parseHash / updateHash
-    // ---------------------------------------------------------------------
-    function parseHash() {
-      const hash = location.hash.slice(1);
-      if (!hash) return null;
-
-      if (!hash.includes('&')) {
-        // If no ampersand is found, assume the hash is just a URL
-        return {
-          url: hash,
-          view: null,
-          annotations: { boxes: [], lines: [], color: '#ff0000' },
-        };
-      }
-
-      const [viewPart, color, boxes, lines, url] = hash.split('&');
-      const result = {
-        url,
-        view: null,
-        annotations: { boxes: [], lines: [], color: '#ff0000' },
-      };
-
-      if (viewPart) {
-        const coords = viewPart.split(',').map(Number);
-        result.view = {
-          topLeft: coords.slice(0, 2).map(Math.floor),
-          bottomRight: coords.slice(2, 4).map(Math.floor),
-        };
-      }
-      if (color) {
-        // document.getElementById("color").value = "#"+color;        
-        result.annotations.color = color;
-      }
-      if (boxes) {
-        result.annotations.boxes = boxes.split(',').map(Number);
-      }
-      if (lines) {
-        result.annotations.lines = lines.split(',').map(Number);
-      }
-      return result;
+    function numbers(str) {
+      return str ? str.split(',').map(Number) : [];
     }
 
-    function updateHash(url, theView, annotations = {}) {
-      interactiveChange = true;
-      const defaultAnnotations = {
-        boxes: [],
-        lines: [],
-        color: '#ff0000',
-      };
-      annotations = { ...defaultAnnotations, ...annotations };
+    function chunk(values, size) {
+      const out = [];
+      for (let i = 0; i + size <= values.length; i += size) {
+        const group = values.slice(i, i + size);
+        if (group.every(Number.isFinite)) out.push(group);
+      }
+      return out;
+    }
 
-      const viewParams = theView
-        ? `${theView.topLeft.map(Math.floor).join(',')},${theView.bottomRight
-            .map(Math.floor)
-            .join(',')}`
+    function parseView(str) {
+      const [x1, y1, x2, y2] = numbers(str);
+      if (![x1, y1, x2, y2].every(Number.isFinite)) return null;
+      const w = x2 - x1, h = y2 - y1;
+      if (w <= 0 || h <= 0) return null;
+      return { cx: x1 + w / 2, cy: y1 + h / 2, w, h };
+    }
+
+    function parseLines(str) {
+      if (!str) return [];
+      if (str.includes(';')) {
+        return str.split(';').map((part) => chunk(numbers(part), 2)).filter((pts) => pts.length >= 2);
+      }
+      return chunk(numbers(str), 4).map(([x1, y1, x2, y2]) => [[x1, y1], [x2, y2]]);
+    }
+
+    const LABELS_FIELD = /^(-?\d+(\.\d+)?,-?\d+(\.\d+)?,[^,;]*;)+$/;
+
+    function decode(text) {
+      try { return decodeURIComponent(text); } catch (e) { return text; }
+    }
+
+    function parseLabels(str) {
+      return str.split(';').filter(Boolean).map((part) => {
+        const [x, y, ...rest] = part.split(',');
+        return [Number(x), Number(y), decode(rest.join(','))];
+      });
+    }
+
+    // also encode ( ) ! ' * so links survive inside Markdown
+    const encodeText = (text) =>
+      encodeURIComponent(text).replace(/[()!'*]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+
+    function parseHash(raw = location.hash.slice(1)) {
+      if (!raw) return null;
+      if (!raw.includes('&')) {
+        return { url: raw, view: null, annotations: emptyAnnotations() };
+      }
+      const parts = raw.split('&');
+      const hasLabels = parts.length >= 6 && LABELS_FIELD.test(parts[4]);
+      const [color, weight] = (parts[1] || DEFAULT_COLOR).split(',');
+      const [boxes, ellipses] = (parts[2] || '').split(';');
+      return {
+        url: parts.slice(hasLabels ? 5 : 4).join('&'), // image URLs may contain & themselves
+        view: parseView(parts[0]),
+        annotations: {
+          color: color || DEFAULT_COLOR,
+          weight: WEIGHTS.includes(Number(weight)) ? Number(weight) : 1,
+          boxes: chunk(numbers(boxes), 4),
+          ellipses: chunk(numbers(ellipses), 4),
+          lines: parseLines(parts[3]),
+          labels: hasLabels ? parseLabels(parts[4]) : [],
+        },
+      };
+    }
+
+    function serializeHash() {
+      const v = view
+        ? [view.cx - view.w / 2, view.cy - view.h / 2, view.cx + view.w / 2, view.cy + view.h / 2].map(round).join(',')
         : '';
-      let color = annotations.color || 'ff0000';
-      if (color.startsWith('#')) color = color.slice(1);
-
-      const boxParams =
-        annotations.boxes.length > 0 ? annotations.boxes.join(',') : '';
-      const arrowParams =
-        annotations.lines.length > 0 ? annotations.lines.join(',') : '';
-
-      location.hash = `${viewParams}&${color}&${boxParams}&${arrowParams}&${url}`;
-
-      setTimeout(() => {
-        interactiveChange = false;
-      }, 1);
+      const color = annotations.weight === 1 ? annotations.color : `${annotations.color},${annotations.weight}`;
+      const rects = (list) => list.map((b) => b.map(round).join(',')).join(',');
+      const boxes = rects(annotations.boxes) + (annotations.ellipses.length ? ';' + rects(annotations.ellipses) : '');
+      const straight = annotations.lines.every((pts) => pts.length === 2);
+      const lines = straight
+        ? annotations.lines.map((pts) => pts.flat().map(round).join(',')).join(',')
+        : annotations.lines.map((pts) => pts.flat().map(round).join(',') + ';').join('');
+      const labels = annotations.labels
+        .map(([x, y, text]) => `${round(x)},${round(y)},${encodeText(text)};`)
+        .join('');
+      return [v, color, boxes, lines, ...(labels ? [labels] : []), imageUrl].join('&');
     }
 
-    // ---------------------------------------------------------------------
-    // Pan/Zoom Helpers
-    // ---------------------------------------------------------------------
-    function fitViewToCanvas(img) {
-      if (!img || !img.width || !img.height) return;
-
-      const scaleX = canvas.width / img.width;
-      const scaleY = canvas.height / img.height;
-      const scale = Math.min(scaleX, scaleY);
-
-      const displayWidth = img.width * scale;
-      const displayHeight = img.height * scale;
-
-      const offsetX = (canvas.width - displayWidth) / 2;
-      const offsetY = (canvas.height - displayHeight) / 2;
-
-      view.topLeft = [-offsetX / scale, -offsetY / scale];
-      view.bottomRight = [
-        img.width + offsetX / scale,
-        img.height + offsetY / scale,
-      ];
+    // -------------------------------------------------------------------
+    // Geometry: the view is fitted ("contain") into the frame area,
+    // so it is always fully visible, whatever the aspect ratio.
+    // -------------------------------------------------------------------
+    function imageView() {
+      if (!image) return { cx: 0, cy: 0, w: 1, h: 1 };
+      return { cx: image.naturalWidth / 2, cy: image.naturalHeight / 2, w: image.naturalWidth, h: image.naturalHeight };
     }
 
-    function animateView(targetView) {
-      // Grab a local token so we can detect if a new animation has started
-      const localToken = animationCancelToken;
-      const startView = { ...view };
-      const startTime = performance.now();
-
-      function animate(time) {
-        // If animationCancelToken changes, stop this old animation
-        if (localToken !== animationCancelToken) {
-          return;
-        }
-
-        const progress = Math.min((time - startTime) / ANIMATION_DURATION, 1);
-
-        view.topLeft[0] = Math.floor(
-          startView.topLeft[0] +
-            progress * (targetView.topLeft[0] - startView.topLeft[0])
-        );
-        view.topLeft[1] = Math.floor(
-          startView.topLeft[1] +
-            progress * (targetView.topLeft[1] - startView.topLeft[1])
-        );
-        view.bottomRight[0] = Math.floor(
-          startView.bottomRight[0] +
-            progress *
-              (targetView.bottomRight[0] - startView.bottomRight[0])
-        );
-        view.bottomRight[1] = Math.floor(
-          startView.bottomRight[1] +
-            progress *
-              (targetView.bottomRight[1] - startView.bottomRight[1])
-        );
-
-        render();
-        if (progress < 1) {
-          requestAnimationFrame(animate);
-        }
-      }
-      requestAnimationFrame(animate);
+    function frameArea() {
+      if (!editing) return { x: 0, y: 0, w: W, h: H, pad: 0 };
+      const w = Math.max(1, panel.getBoundingClientRect().left);
+      return { x: 0, y: 0, w, h: H, pad: Math.max(24, Math.min(w, H) * 0.06) };
     }
 
-    function updateView(coords, animate = false) {
-      if (coords) {
-        const targetView = {
-          topLeft: coords.topLeft,
-          bottomRight: coords.bottomRight,
-        };
-        if (animate) {
-          animateView(targetView);
-        } else {
-          view = targetView;
-          render();
-        }
-      } else {
-        fitViewToCanvas(image);
-        render();
-      }
+    function transform(v = view || imageView()) {
+      const f = frameArea();
+      const aw = Math.max(1, f.w - 2 * f.pad);
+      const ah = Math.max(1, f.h - 2 * f.pad);
+      const s = Math.min(aw / v.w, ah / v.h);
+      return { s, tx: f.x + f.w / 2 - v.cx * s, ty: f.y + f.h / 2 - v.cy * s, aw, ah };
     }
 
-    function setViewImmediately(coords) {
-      if (coords) {
-        view.topLeft = coords.topLeft.slice();
-        view.bottomRight = coords.bottomRight.slice();
-      } else {
-        fitViewToCanvas(image);
-      }
-      render();
+    function toImage(x, y) {
+      const t = transform();
+      return [(x - t.tx) / t.s, (y - t.ty) / t.s];
     }
 
-    // ---------------------------------------------------------------------
+    // In the editor, views are squares: the largest square in the frame area.
+    function squared(v) {
+      if (!v || inFrame) return v;
+      const side = Math.max(v.w, v.h);
+      return { cx: v.cx, cy: v.cy, w: side, h: side };
+    }
+
+    // Switch from "whole image" to a square view without visual jump.
+    function ensureSquareView() {
+      if (view || !image) return;
+      const t = transform();
+      const side = Math.min(t.aw, t.ah) / t.s;
+      const iv = imageView();
+      view = { cx: iv.cx, cy: iv.cy, w: side, h: side };
+    }
+
+    function zoomAt(x, y, factor) {
+      if (!image) return;
+      ensureSquareView();
+      const [ix, iy] = toImage(x, y);
+      const longest = Math.max(image.naturalWidth, image.naturalHeight);
+      const side = Math.min(longest * 20, Math.max(16, view.w * factor));
+      view.w = view.h = side;
+      const t = transform(); // keep the image point under the pointer
+      view.cx += (ix * t.s + t.tx - x) / t.s;
+      view.cy += (iy * t.s + t.ty - y) / t.s;
+      draw();
+    }
+
+    // -------------------------------------------------------------------
     // Rendering
-    // ---------------------------------------------------------------------
-    function render() {
-      canvas.width = Math.floor(window.innerWidth * pixelRatio);
-      canvas.height = Math.floor(window.innerHeight * pixelRatio);
-      canvas.style.width = `${window.innerWidth}px`;
-      canvas.style.height = `${window.innerHeight}px`;
-
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.save();
-      ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-
-      const { topLeft, bottomRight } = view;
-      const zoomWidth = bottomRight[0] - topLeft[0];
-      const zoomHeight = bottomRight[1] - topLeft[1];
-      const scale = Math.min(
-        canvas.width / pixelRatio / zoomWidth,
-        canvas.height / pixelRatio / zoomHeight
-      );
-
-      ctx.translate(
-        canvas.width / pixelRatio / 2 -
-          (topLeft[0] + zoomWidth / 2) * scale,
-        canvas.height / pixelRatio / 2 -
-          (topLeft[1] + zoomHeight / 2) * scale
-      );
-      ctx.scale(scale, scale);
-
-      // Draw the image
-      if (image && image.width && image.height) {
-        ctx.drawImage(image, 0, 0);
-      }
-
-      // Draw annotations from the hash
-      const parsed = parseHash();
-      const annotations =
-        (parsed && parsed.annotations) || {
-          boxes: [],
-          lines: [],
-          color: 'ff0000',
-        };
-
-      // Boxes
-      if (annotations.boxes) {
-        ctx.save();
-        ctx.strokeStyle = '#' + annotations.color;
-        ctx.lineWidth = lineWidth / scale;
-        for (let i = 0; i < annotations.boxes.length; i += 4) {
-          const [x1, y1, x2, y2] = annotations.boxes.slice(i, i + 4);
-          ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
-        }
-        ctx.restore();
-      }
-
-      // Lines
-      if (annotations.lines) {
-        ctx.save();
-        ctx.strokeStyle = '#' + annotations.color;
-        ctx.lineWidth = lineWidth / scale;
-        for (let i = 0; i < annotations.lines.length; i += 4) {
-          const [x1, y1, x2, y2] = annotations.lines.slice(i, i + 4);
-          ctx.beginPath();
-          ctx.moveTo(x1, y1);
-          ctx.lineTo(x2, y2);
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
-
-      ctx.restore();
+    // -------------------------------------------------------------------
+    function resize() {
+      pr = window.devicePixelRatio || 1;
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = round(W * pr);
+      canvas.height = round(H * pr);
+      canvas.style.width = W + 'px';
+      canvas.style.height = H + 'px';
+      draw();
     }
 
-    // ---------------------------------------------------------------------
-    // Fade Helpers (with cancelable animations)
-    // ---------------------------------------------------------------------
-    function renderFade(img, alpha) {
-      canvas.width = Math.floor(window.innerWidth * pixelRatio);
-      canvas.height = Math.floor(window.innerHeight * pixelRatio);
-      canvas.style.width = `${window.innerWidth}px`;
-      canvas.style.height = `${window.innerHeight}px`;
+    // annotation sizes in CSS px, relative to the viewport size
+    const strokeWidth = () => Math.max(2, (W + H) * 0.002);
+    const labelSize = () => Math.max(14, (W + H) * 0.0075);
+    const labelFont = (px) => `600 ${px}px sans-serif`;
 
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.save();
-      ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-
-      const { topLeft, bottomRight } = view;
-      const zoomWidth = bottomRight[0] - topLeft[0];
-      const zoomHeight = bottomRight[1] - topLeft[1];
-      const scale = Math.min(
-        canvas.width / pixelRatio / zoomWidth,
-        canvas.height / pixelRatio / zoomHeight
-      );
-
-      ctx.translate(
-        canvas.width / pixelRatio / 2 -
-          (topLeft[0] + zoomWidth / 2) * scale,
-        canvas.height / pixelRatio / 2 -
-          (topLeft[1] + zoomHeight / 2) * scale
-      );
-      ctx.scale(scale, scale);
-
-      if (img && img.width && img.height) {
-        ctx.globalAlpha = alpha;
-        ctx.drawImage(img, 0, 0);
+    function strokePath(pts) {
+      if (pts.length < 2) return;
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length - 1; i++) {
+        const [x, y] = pts[i];
+        const [nx, ny] = pts[i + 1];
+        ctx.quadraticCurveTo(x, y, (x + nx) / 2, (y + ny) / 2); // smooth freehand strokes
       }
-
-      ctx.restore();
+      const last = pts[pts.length - 1];
+      ctx.lineTo(last[0], last[1]);
+      ctx.stroke();
     }
 
-    function fadeOutImage(img, duration, onDone) {
-      // local token to detect cancellation
-      const localToken = animationCancelToken;
-
-      if (!img || !img.width || !img.height) {
-        if (onDone) onDone();
-        return;
-      }
-      const start = performance.now();
-      (function animateFadeOut(now) {
-        // check cancel
-        if (localToken !== animationCancelToken) {
-          return;
-        }
-
-        let elapsed = now - start;
-        if (elapsed > duration) elapsed = duration;
-        const progress = elapsed / duration; // 0..1
-        const alpha = 1 - progress; // 1..0
-
-        renderFade(img, alpha);
-
-        if (elapsed < duration) {
-          requestAnimationFrame(animateFadeOut);
-        } else {
-          // clear completely
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-          if (onDone) onDone();
-        }
-      })(start);
-    }
-
-    function fadeInImage(img, duration, onDone) {
-      // local token to detect cancellation
-      const localToken = animationCancelToken;
-
-      if (!img || !img.width || !img.height) {
-        if (onDone) onDone();
-        return;
-      }
-      const start = performance.now();
-      (function animateFadeIn(now) {
-        // check cancel
-        if (localToken !== animationCancelToken) {
-          return;
-        }
-
-        let elapsed = now - start;
-        if (elapsed > duration) elapsed = duration;
-        const progress = elapsed / duration; // 0..1
-        const alpha = progress; // 0..1
-
-        renderFade(img, alpha);
-
-        if (elapsed < duration) {
-          requestAnimationFrame(animateFadeIn);
-        } else {
-          // final normal draw
-          if (onDone) onDone();
-        }
-      })(start);
-    }
-
-    // ---------------------------------------------------------------------
-    // loadImage
-    // ---------------------------------------------------------------------
-    function loadImage(url) {
-      currentUrl = url;
-      image.onload = () => {
-        const parsed = parseHash();
-        if (parsed && parsed.view) {
-          updateView(parsed.view, false);
-        } else {
-          fitViewToCanvas(image);
-        }
-        render();
-      };
-      image.src = url;
-    }
-
-    // ---------------------------------------------------------------------
-    // Interactions
-    // ---------------------------------------------------------------------
-    function setupInteractions() {
-      let currentTool = 'none';
-      let annotationStart = null;
-
-      toolInputs.forEach((input) => {
-        input.addEventListener('change', () => {
-          currentTool = input.value;
-        });
-      });
-
-      colorInput.addEventListener('change', () => {
-        const parsed = parseHash();
-        const annotations = parsed
-          ? parsed.annotations
-          : { boxes: [], lines: [], color: 'ff0000' };
-        annotations.color = colorInput.value.slice(1);
-        updateHash(currentUrl, view, annotations);
-        render();
-      });
-
-      canvas.addEventListener('mousedown', (e) => {
-        if (inFrame) return;
-        const rect = canvas.getBoundingClientRect();
-        const x = (e.clientX - rect.left) * (canvas.width / rect.width);
-        const y = (e.clientY - rect.top) * (canvas.height / rect.height);
-
-        if (currentTool === 'none') {
-          // panning
-          isDragging = true;
-          canvas.style.cursor = 'grabbing';
-          startDrag = [x, y];
-        } else {
-          // annotation
-          annotationStart = [x, y];
-        }
-      });
-
-      canvas.addEventListener('mousemove', (e) => {
-        if (currentTool === 'none' && isDragging) {
-          // panning
-          const rect = canvas.getBoundingClientRect();
-          const x = (e.clientX - rect.left) * (canvas.width / rect.width);
-          const y = (e.clientY - rect.top) * (canvas.height / rect.height);
-
-          const dx =
-            ((startDrag[0] - x) *
-              (view.bottomRight[0] - view.topLeft[0])) /
-            canvas.width;
-          const dy =
-            ((startDrag[1] - y) *
-              (view.bottomRight[1] - view.topLeft[1])) /
-            canvas.height;
-
-          view.topLeft[0] += dx;
-          view.topLeft[1] += dy;
-          view.bottomRight[0] += dx;
-          view.bottomRight[1] += dy;
-
-          startDrag = [x, y];
-          render();
-        } else if (annotationStart) {
-          // annotation preview
-          const rect = canvas.getBoundingClientRect();
-          const x = (e.clientX - rect.left) * (canvas.width / rect.width);
-          const y = (e.clientY - rect.top) * (canvas.height / rect.height);
-
-          render();
-          ctx.save();
-          ctx.strokeStyle = colorInput.value;
-          ctx.lineWidth = lineWidth;
-
-          if (currentTool === 'box') {
-            ctx.strokeRect(
-              annotationStart[0],
-              annotationStart[1],
-              x - annotationStart[0],
-              y - annotationStart[1]
-            );
-          } else if (currentTool === 'arrow') {
-            ctx.beginPath();
-            ctx.moveTo(annotationStart[0], annotationStart[1]);
-            ctx.lineTo(x, y);
-            ctx.stroke();
-          }
-          ctx.restore();
-        }
-      });
-
-      canvas.addEventListener('mouseup', (e) => {
-        const parsed = parseHash();
-        const annotations = parsed
-          ? parsed.annotations
-          : { boxes: [], lines: [], color: 'ff0000' };
-
-        if (currentTool === 'none' && isDragging) {
-          isDragging = false;
-          canvas.style.cursor = 'grab';
-          updateHash(currentUrl, view, annotations);
-        } else if (annotationStart) {
-          // finalize annotation
-          const rect = canvas.getBoundingClientRect();
-          const x = (e.clientX - rect.left) * (canvas.width / rect.width);
-          const y = (e.clientY - rect.top) * (canvas.height / rect.height);
-
-          const scaledStart = [
-            Math.round(
-              view.topLeft[0] +
-                (annotationStart[0] / canvas.width) *
-                  (view.bottomRight[0] - view.topLeft[0])
-            ),
-            Math.round(
-              view.topLeft[1] +
-                (annotationStart[1] / canvas.height) *
-                  (view.bottomRight[1] - view.topLeft[1])
-            ),
-          ];
-          const scaledEnd = [
-            Math.round(
-              view.topLeft[0] +
-                (x / canvas.width) *
-                  (view.bottomRight[0] - view.topLeft[0])
-            ),
-            Math.round(
-              view.topLeft[1] +
-                (y / canvas.height) *
-                  (view.bottomRight[1] - view.topLeft[1])
-            ),
-          ];
-
-          if (currentTool === 'box') {
-            annotations.boxes.push(
-              scaledStart[0],
-              scaledStart[1],
-              scaledEnd[0],
-              scaledEnd[1]
-            );
-          } else if (currentTool === 'arrow') {
-            annotations.lines.push(
-              scaledStart[0],
-              scaledStart[1],
-              scaledEnd[0],
-              scaledEnd[1]
-            );
-          }
-
-          annotationStart = null;
-          updateHash(currentUrl, view, annotations);
-          render();
-        }
-      });
-
-      canvas.addEventListener('wheel', (e) => {
-        if (inFrame) return;
-        e.preventDefault();
-
-        const parsed = parseHash();
-        const annotations = parsed
-          ? parsed.annotations
-          : { boxes: [], lines: [], color: 'ff0000' };
-
-        const zoomFactor = e.deltaY > 0 ? 1.1 : 0.9;
-
-        const pointerX = (e.clientX * pixelRatio) / canvas.width;
-        const pointerY = (e.clientY * pixelRatio) / canvas.height;
-
-        const centerX =
-          view.topLeft[0] +
-          pointerX * (view.bottomRight[0] - view.topLeft[0]);
-        const centerY =
-          view.topLeft[1] +
-          pointerY * (view.bottomRight[1] - view.topLeft[1]);
-
-        const zoomWidth =
-          (view.bottomRight[0] - view.topLeft[0]) * zoomFactor;
-        const zoomHeight =
-          (view.bottomRight[1] - view.topLeft[1]) * zoomFactor;
-
-        view.topLeft = [
-          Math.floor(centerX - zoomWidth * pointerX),
-          Math.floor(centerY - zoomHeight * pointerY),
-        ];
-        view.bottomRight = [
-          Math.floor(centerX + zoomWidth * (1 - pointerX)),
-          Math.floor(centerY + zoomHeight * (1 - pointerY)),
-        ];
-
-        render();
-        updateHash(currentUrl, view, annotations);
-      });
-    }
-
-    // ---------------------------------------------------------------------
-    // Hashchange: fade-out → set new image & immediate pan/zoom → fade-in
-    // ---------------------------------------------------------------------
-    window.addEventListener('hashchange', () => {
-      if (interactiveChange) return;
-
-      // Increment token to cancel any old animations
-      animationCancelToken++;
-
-      const parsed = parseHash();
-      if (!parsed) return;
-      const { url, view: newView } = parsed;
-
-      if (url && url !== currentUrl) {
-        // Load new image and do two-phase fade
-        const newImg = new Image();
-        newImg.onload = () => {
-          fadeOutImage(image, FADE_OUT_DURATION, () => {
-            // Switch to new
-            image = newImg;
-            currentUrl = url;
-            setViewImmediately(newView);
-
-            fadeInImage(image, FADE_IN_DURATION, () => {
-              render();
-            });
-          });
-        };
-        newImg.src = url;
-      } else {
-        // Same URL => possibly animate pan/zoom
-        // If we are in an iframe, the code was originally set to animate = inFrame,
-        // but you can adjust as needed
-        const animate = inFrame;
-        updateView(newView, animate);
-      }
-    });
-
-    // ---------------------------------------------------------------------
-    // Resize
-    // ---------------------------------------------------------------------
-    window.addEventListener('resize', () => {
-      if (!inFrame) fitViewToCanvas(image);      
-      render();
-    });
-
-    // ---------------------------------------------------------------------
-    // Clipboard: Pasting a new image
-    // ---------------------------------------------------------------------
-    document.addEventListener('paste', (e) => {
-      const clipboardData = e.clipboardData || window.clipboardData;
-      const pastedText = clipboardData.getData('Text');
-
-      if (
-        pastedText &&
-        (pastedText.startsWith('http://') ||
-          pastedText.startsWith('https://'))
-      ) {
-        const newImg = new Image();
-        newImg.onload = () => {
-          fadeOutImage(image, FADE_OUT_DURATION, () => {
-            image = newImg;
-            currentUrl = pastedText;
-            fitViewToCanvas(image);
-
-            const annotations = {
-              boxes: [],
-              lines: [],
-              color: '#ff0000',
-            };
-            updateHash(pastedText, view, annotations);
-
-            fadeInImage(image, FADE_IN_DURATION, () => {
-              render();
-            });
-          });
-        };
-        newImg.onerror = () => {
-          alert('The pasted URL is not a valid image. Please try again.');
-        };
-        newImg.src = pastedText;
-      }
-    });
-
-    // ---------------------------------------------------------------------
-    // Initial load from hash (or blank)
-    // ---------------------------------------------------------------------
-    const parsed = parseHash();
-    if (parsed) {
-      currentUrl = parsed.url;
-      if (parsed.annotations && parsed.annotations.color) {
-        colorInput.value = '#' + parsed.annotations.color;
-      }
-      if (currentUrl) {
-        image.onload = () => {
-          if (parsed.view) {
-            setViewImmediately(parsed.view);
-          } else {
-            fitViewToCanvas(image);
-          }
-          render();
-        };
-        image.src = currentUrl;
-      } else {
-        ctx.fillStyle = '#fff';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.font = '20px Arial';
-        ctx.fillText(
-          'Paste URL or path to image',
-          canvas.width / 2,
-          canvas.height / 2
-        );
-      }
-    } else {
-      ctx.fillStyle = '#fff';
+    // centered, multi-line text with a white halo for legibility on images
+    function drawLabel([x, y, text], size) {
+      ctx.font = labelFont(size);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = '20px Arial';
-      ctx.fillText(
-        'Paste URL or path to image',
-        canvas.width / 2,
-        canvas.height / 2
-      );
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = size * 0.3;
+      text.split('\n').forEach((line, i) => {
+        const ly = y + i * size * 1.2;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.strokeText(line, x, ly);
+        ctx.fillText(line, x, ly);
+      });
     }
 
-    setupInteractions();
+    function strokeEllipse([x1, y1, x2, y2]) {
+      ctx.beginPath();
+      ctx.ellipse((x1 + x2) / 2, (y1 + y2) / 2, Math.abs(x2 - x1) / 2, Math.abs(y2 - y1) / 2, 0, 0, 2 * Math.PI);
+      ctx.stroke();
+    }
 
-    // ---------------------------------------------------------------------
-    // ESC to Clear Annotations
-    // ---------------------------------------------------------------------
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        // Clear annotations
-        const annotations = {
-          boxes: [],
-          lines: [],
-          color: colorInput.value.slice(1),
-        };
-        fitViewToCanvas(image);
-        updateHash(currentUrl, view, annotations);
-        render();
+    function drawAnnotations(ann, alpha, s) {
+      if (alpha <= 0) return;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = ctx.fillStyle = '#' + ann.color;
+      ctx.lineWidth = (strokeWidth() * ann.weight) / s;
+      for (const [x1, y1, x2, y2] of ann.boxes) ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+      for (const bounds of ann.ellipses) strokeEllipse(bounds);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (const pts of ann.lines) strokePath(pts);
+      for (const label of ann.labels) drawLabel(label, labelSize() / s);
+      ctx.restore();
+    }
+
+    function draftAnnotations() {
+      const ann = emptyAnnotations(annotations.color, annotations.weight);
+      if (draft.type === 'box') ann.boxes.push([...draft.a, ...draft.b]);
+      else if (draft.type === 'ellipse') ann.ellipses.push([...draft.a, ...draft.b]);
+      else if (draft.type === 'line') ann.lines.push([draft.a, draft.b]);
+      else ann.lines.push(draft.pts);
+      return ann;
+    }
+
+    // dim everything outside the frame that is guaranteed to be visible
+    function drawFrame(t) {
+      const v = view || imageView();
+      const x = t.tx + (v.cx - v.w / 2) * t.s;
+      const y = t.ty + (v.cy - v.h / 2) * t.s;
+      const w = v.w * t.s;
+      const h = v.h * t.s;
+      ctx.setTransform(pr, 0, 0, pr, 0, 0);
+      ctx.beginPath();
+      ctx.rect(0, 0, W, H);
+      ctx.rect(x, y, w, h);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+      ctx.fill('evenodd');
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([6, 4]);
+      ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+      ctx.setLineDash([]);
+    }
+
+    function drawMessage(text) {
+      if (!text) return;
+      const f = frameArea();
+      ctx.setTransform(pr, 0, 0, pr, 0, 0);
+      ctx.fillStyle = '#888';
+      ctx.font = '16px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, f.x + f.w / 2, f.y + f.h / 2);
+    }
+
+    function draw() {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (!image) {
+        drawMessage(message || (inFrame ? '' : 'Type an image file name or paste an image URL'));
+        return;
+      }
+
+      const t = transform();
+      ctx.setTransform(pr * t.s, 0, 0, pr * t.s, pr * t.tx, pr * t.ty);
+      ctx.imageSmoothingQuality = 'high';
+      ctx.globalAlpha = imageAlpha;
+      ctx.drawImage(image, 0, 0);
+      ctx.globalAlpha = 1;
+
+      if (prevAnnotations) drawAnnotations(prevAnnotations, prevAlpha * imageAlpha, t.s);
+      drawAnnotations(annotations, annotAlpha * imageAlpha, t.s);
+      if (draft) drawAnnotations(draftAnnotations(), 1, t.s);
+
+      if (editing) drawFrame(t);
+    }
+
+    // -------------------------------------------------------------------
+    // Transitions (inside stories)
+    // -------------------------------------------------------------------
+    function sameView(a, b) {
+      return ['cx', 'cy', 'w', 'h'].every((k) => Math.abs(a[k] - b[k]) < 0.5);
+    }
+
+    // zoom with constant relative speed; the center moves in step with the zoom,
+    // so zooming into a detail looks like zooming toward it
+    function interpolate(a, b, t) {
+      const ma = Math.sqrt(a.w * a.h);
+      const mb = Math.sqrt(b.w * b.h);
+      const m = ma * Math.pow(mb / ma, t);
+      const q = Math.abs(Math.log(mb / ma)) > 0.01 ? (m - ma) / (mb - ma) : t;
+      return {
+        cx: a.cx + (b.cx - a.cx) * q,
+        cy: a.cy + (b.cy - a.cy) * q,
+        w: a.w * Math.pow(b.w / a.w, t),
+        h: a.h * Math.pow(b.h / a.h, t),
+      };
+    }
+
+    function animateTo(target, nextAnnotations) {
+      const token = ++animToken;
+      const from = view || imageView();
+      const to = target || imageView();
+      const changed = JSON.stringify(annotations) !== JSON.stringify(nextAnnotations);
+      if (changed) {
+        prevAnnotations = annotations;
+        prevAlpha = annotAlpha;
+        annotations = nextAnnotations;
+        annotAlpha = 0;
+      }
+      const prev0 = prevAlpha, ann0 = annotAlpha, image0 = imageAlpha;
+      const moves = !sameView(from, to);
+      const duration = moves ? ZOOM_DURATION : 400;
+      const t0 = performance.now();
+
+      (function step(now) {
+        if (token !== animToken) return;
+        const p = clamp01((now - t0) / duration);
+        view = moves ? interpolate(from, to, ease(p)) : to;
+        imageAlpha = image0 + (1 - image0) * clamp01(p / 0.3);
+        prevAlpha = prev0 * (1 - clamp01(p / 0.3));               // old annotations leave first
+        annotAlpha = changed ? clamp01((p - 0.6) / 0.4) : ann0 + (1 - ann0) * p; // new ones arrive last
+        if (p < 1) {
+          draw();
+          requestAnimationFrame(step);
+        } else {
+          view = target ? { ...to } : null;
+          prevAnnotations = null;
+          draw();
+        }
+      })(t0);
+    }
+
+    function fadeImage(from, to, token, done) {
+      if (!image) {
+        imageAlpha = to;
+        if (done) done();
+        return;
+      }
+      const t0 = performance.now();
+      (function step(now) {
+        if (token !== animToken) return;
+        const p = clamp01((now - t0) / FADE_DURATION);
+        imageAlpha = from + (to - from) * p;
+        draw();
+        if (p < 1) requestAnimationFrame(step);
+        else if (done) done();
+      })(t0);
+    }
+
+    function switchImage(parsed) {
+      const token = ++animToken;
+      const next = new Image();
+      next.onload = () => {
+        if (token !== animToken) return;
+        fadeImage(imageAlpha, 0, token, () => {
+          image = next;
+          imageUrl = parsed.url;
+          view = parsed.view;
+          annotations = parsed.annotations;
+          annotAlpha = 1;
+          prevAnnotations = null;
+          message = '';
+          fadeImage(0, 1, token);
+        });
+      };
+      next.onerror = () => {
+        if (token !== animToken) return;
+        image = null;
+        message = 'Image not found: ' + parsed.url;
+        draw();
+      };
+      next.src = parsed.url;
+    }
+
+    // -------------------------------------------------------------------
+    // Loading and applying states
+    // -------------------------------------------------------------------
+    function loadImage(url, onLoad) {
+      const token = ++animToken;
+      const next = new Image();
+      next.onload = () => {
+        if (token !== animToken) return;
+        image = next;
+        imageUrl = url;
+        imageAlpha = 1;
+        message = '';
+        urlInput.classList.remove('error');
+        onLoad();
+      };
+      next.onerror = () => {
+        if (token !== animToken) return;
+        urlInput.classList.add('error');
+        if (!image) message = 'Could not load ' + url;
+        syncPanel();
+        draw();
+      };
+      next.src = url;
+    }
+
+    // editor: apply a state at once (initial load, undo/redo, pasted links)
+    function applyNow(parsed) {
+      const apply = () => {
+        view = squared(parsed.view);
+        annotations = parsed.annotations;
+        annotAlpha = 1;
+        prevAnnotations = null;
+        syncPanel();
+        draw();
+      };
+      if (parsed.url && parsed.url !== imageUrl) loadImage(parsed.url, apply);
+      else apply();
+    }
+
+    function openImage(url) {
+      url = url.trim();
+      if (!url) return;
+      loadImage(url, () => {
+        view = null;
+        annotations = emptyAnnotations(annotations.color, annotations.weight);
+        syncPanel();
+        draw();
+        commit();
+      });
+    }
+
+    // -------------------------------------------------------------------
+    // History: every edit is a browser history entry, so back = undo
+    // -------------------------------------------------------------------
+    const depth = () => (history.state && history.state.depth) || 0;
+
+    function commit() {
+      if (!editing || !image) return;
+      clearTimeout(wheelTimer);
+      const hash = '#' + serializeHash();
+      if (hash === location.hash) return;
+      history.pushState({ depth: depth() + 1 }, '', hash);
+      lastHash = location.hash;
+      syncPanel();
+    }
+
+    function onLocationChange() {
+      if (location.hash === lastHash) return;
+      lastHash = location.hash;
+      const parsed = parseHash();
+      if (!parsed) return;
+      if (editing) applyNow(parsed);
+      else if (parsed.url !== imageUrl) switchImage(parsed);
+      else animateTo(parsed.view, parsed.annotations);
+    }
+
+    const undo = () => { if (depth() > 0) history.back(); };
+    const redo = () => history.forward();
+
+    // -------------------------------------------------------------------
+    // Editor actions
+    // -------------------------------------------------------------------
+    function syncPanel() {
+      if (document.activeElement !== urlInput) {
+        try { urlInput.value = decodeURI(imageUrl); } catch (e) { urlInput.value = imageUrl; }
+      }
+      const color = annotations.color.toLowerCase();
+      if (/^[0-9a-f]{6}$/.test(color)) colorInput.value = '#' + color;
+      document.getElementById('col-swatch').style.background = '#' + color;
+      if (document.activeElement !== textInput) textInput.style.borderColor = '#' + annotations.color;
+      weightInput.value = String(annotations.weight);
+      weightIcon.setAttribute('stroke-width', { 0.5: 1, 1: 2, 2: 3.5 }[annotations.weight]);
+      toolButtons.forEach((b) => b.classList.toggle('pressed', b.dataset.tool === tool));
+      undoButton.disabled = depth() === 0;
+      updateCursor();
+    }
+
+    // e (optional): pointer event, to show the move cursor over annotations
+    function updateCursor(e) {
+      const overObject = !!e && !gesture && !spaceDown && objectAt(e.clientX, e.clientY) !== null;
+      canvas.classList.toggle('grabbing', !!gesture && gesture.mode === 'pan');
+      canvas.classList.toggle('movable', overObject || (!!gesture && gesture.mode === 'move'));
+      canvas.classList.toggle('drawing', tool !== 'pan' && !spaceDown && !gesture && !overObject);
+    }
+
+    function setTool(name) {
+      tool = name;
+      syncPanel();
+    }
+
+    function setColor(hex) {
+      hex = hex.replace('#', '').toLowerCase();
+      if (hex === annotations.color.toLowerCase()) return;
+      annotations = { ...annotations, color: hex };
+      syncPanel();
+      draw();
+      commit();
+    }
+
+    function setWeight(weight) {
+      weight = Number(weight);
+      if (!WEIGHTS.includes(weight) || weight === annotations.weight) return;
+      annotations = { ...annotations, weight };
+      syncPanel();
+      draw();
+      commit();
+    }
+
+    function fullImage() {
+      if (!image) return;
+      view = null;
+      draw();
+      commit();
+    }
+
+    // back to defaults: no annotations, default color and thickness, whole image
+    function reset() {
+      annotations = emptyAnnotations();
+      view = null;
+      syncPanel();
+      draw();
+      commit();
+    }
+
+    function addLabel() {
+      if (!image) return;
+      const text = textInput.value.trim() || textInput.placeholder;
+      const f = frameArea();
+      const [x, y] = toImage(f.x + f.w / 2, f.y + f.h / 2);
+      annotations = { ...annotations, labels: [...annotations.labels, [round(x), round(y), text]] };
+      draw();
+      commit();
+    }
+
+    function zoomByKey(factor) {
+      const f = frameArea();
+      zoomAt(f.x + f.w / 2, f.y + f.h / 2, factor);
+      clearTimeout(wheelTimer);
+      wheelTimer = setTimeout(commit, 300);
+    }
+
+    async function copyLink() {
+      const text = 'img/#' + serializeHash();
+      const label = copyButton.innerHTML;
+      try {
+        await navigator.clipboard.writeText(text);
+        copyButton.innerHTML = '<span class="button-text"><span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" /></svg></span> Copied</span>';
+        setTimeout(() => (copyButton.innerHTML = label), 1500);
+      } catch (e) {
+        window.prompt('Copy this link:', text);
+      }
+    }
+
+    // -------------------------------------------------------------------
+    // Hit testing: drag annotations to move them, double-click to remove
+    // -------------------------------------------------------------------
+    function labelAt(x, y) {
+      if (!image) return -1;
+      const t = transform();
+      const size = labelSize();
+      ctx.save();
+      ctx.font = labelFont(size);
+      for (let i = annotations.labels.length - 1; i >= 0; i--) {
+        const [lx, ly, text] = annotations.labels[i];
+        const lines = text.split('\n');
+        const halfWidth = Math.max(...lines.map((line) => ctx.measureText(line).width)) / 2 + 6;
+        const sx = lx * t.s + t.tx;
+        const sy = ly * t.s + t.ty;
+        const top = sy - size * 0.6 - 6;
+        const bottom = sy + (lines.length - 1) * size * 1.2 + size * 0.6 + 6;
+        if (x >= sx - halfWidth && x <= sx + halfWidth && y >= top && y <= bottom) {
+          ctx.restore();
+          return i;
+        }
+      }
+      ctx.restore();
+      return -1;
+    }
+
+    function distanceToSegment([px, py], [ax, ay], [bx, by]) {
+      const dx = bx - ax, dy = by - ay;
+      const u = clamp01(((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1));
+      return Math.hypot(px - (ax + u * dx), py - (ay + u * dy));
+    }
+
+    // distance from a point to an ellipse outline, measured along the ray from its center
+    function distanceToEllipse([px, py], [x1, y1, x2, y2]) {
+      const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
+      const rx = Math.abs(x2 - x1) / 2 || 1, ry = Math.abs(y2 - y1) / 2 || 1;
+      const r = Math.hypot((px - cx) / rx, (py - cy) / ry);
+      return r ? Math.hypot(px - cx, py - cy) * Math.abs(1 - 1 / r) : Math.min(rx, ry);
+    }
+
+    // topmost annotation under a screen point: { kind: 'labels' | 'lines' | 'ellipses' | 'boxes', index } or null
+    // (shapes are hit near their strokes, so dragging inside a box still pans or draws)
+    function objectAt(x, y) {
+      if (!image) return null;
+      const label = labelAt(x, y);
+      if (label >= 0) return { kind: 'labels', index: label };
+      const { s } = transform();
+      const p = toImage(x, y);
+      const tolerance = ((strokeWidth() * annotations.weight) / 2 + 6) / s;
+      for (let i = annotations.lines.length - 1; i >= 0; i--) {
+        const pts = annotations.lines[i];
+        for (let j = 1; j < pts.length; j++) {
+          if (distanceToSegment(p, pts[j - 1], pts[j]) <= tolerance) return { kind: 'lines', index: i };
+        }
+      }
+      for (let i = annotations.ellipses.length - 1; i >= 0; i--) {
+        if (distanceToEllipse(p, annotations.ellipses[i]) <= tolerance) return { kind: 'ellipses', index: i };
+      }
+      for (let i = annotations.boxes.length - 1; i >= 0; i--) {
+        const [x1, y1, x2, y2] = annotations.boxes[i];
+        const corners = [[x1, y1], [x2, y1], [x2, y2], [x1, y2]];
+        if (corners.some((c, k) => distanceToSegment(p, c, corners[(k + 1) % 4]) <= tolerance)) {
+          return { kind: 'boxes', index: i };
+        }
+      }
+      return null;
+    }
+
+    function removeAt(x, y) {
+      const hit = objectAt(x, y);
+      if (!hit) return false;
+      annotations = { ...annotations, [hit.kind]: annotations[hit.kind].filter((_, i) => i !== hit.index) };
+      return true;
+    }
+
+    // shift an annotation by (dx, dy) in image px
+    function moveObject({ kind, index }, dx, dy) {
+      const obj = annotations[kind][index];
+      if (kind === 'boxes' || kind === 'ellipses') {
+        obj[0] += dx; obj[1] += dy; obj[2] += dx; obj[3] += dy;
+      } else if (kind === 'lines') {
+        obj.forEach((pt) => { pt[0] += dx; pt[1] += dy; });
+      } else {
+        obj[0] += dx; obj[1] += dy;
+      }
+    }
+
+    // whole image px for the link, once a move is done
+    function roundObject({ kind, index }) {
+      const obj = annotations[kind][index];
+      annotations[kind][index] =
+        kind === 'boxes' || kind === 'ellipses' ? obj.map(round)
+        : kind === 'lines' ? obj.map((pt) => pt.map(round))
+        : [round(obj[0]), round(obj[1]), obj[2]];
+    }
+
+    // Ramer–Douglas–Peucker: keep freehand strokes short in the URL
+    function simplify(pts, eps) {
+      if (pts.length < 3) return pts;
+      const keep = new Uint8Array(pts.length);
+      keep[0] = keep[pts.length - 1] = 1;
+      const stack = [[0, pts.length - 1]];
+      while (stack.length) {
+        const [a, b] = stack.pop();
+        let maxDist = 0, index = -1;
+        for (let i = a + 1; i < b; i++) {
+          const d = distanceToSegment(pts[i], pts[a], pts[b]);
+          if (d > maxDist) { maxDist = d; index = i; }
+        }
+        if (maxDist > eps) {
+          keep[index] = 1;
+          stack.push([a, index], [index, b]);
+        }
+      }
+      return pts.filter((_, i) => keep[i]);
+    }
+
+    function pathLength(pts) {
+      let len = 0;
+      for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      return len;
+    }
+
+    function finishDraft() {
+      const { s } = transform();
+      const minLength = 4 / s; // ignore accidental clicks
+      const boxes = annotations.boxes.slice();
+      const ellipses = annotations.ellipses.slice();
+      const lines = annotations.lines.slice();
+
+      if (draft.type === 'box' || draft.type === 'ellipse') {
+        const [x1, y1] = draft.a, [x2, y2] = draft.b;
+        if (Math.abs(x2 - x1) < minLength || Math.abs(y2 - y1) < minLength) return;
+        const bounds = [Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2)].map(round);
+        (draft.type === 'box' ? boxes : ellipses).push(bounds);
+      } else if (draft.type === 'line') {
+        if (pathLength([draft.a, draft.b]) < minLength) return;
+        lines.push([draft.a.map(round), draft.b.map(round)]);
+      } else {
+        const pts = simplify(draft.pts, 1.5 / s)
+          .map((p) => p.map(round))
+          .filter((p, i, all) => i === 0 || p[0] !== all[i - 1][0] || p[1] !== all[i - 1][1]);
+        if (pts.length < 2 || pathLength(pts) < minLength) return;
+        lines.push(pts);
+      }
+
+      annotations = { ...annotations, boxes, ellipses, lines };
+      commit();
+    }
+
+    // -------------------------------------------------------------------
+    // Pointer, wheel, and keyboard interactions (not inside stories)
+    // -------------------------------------------------------------------
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!editing || !image || gesture) return;
+      if (e.button !== 0 && e.button !== 1) return;
+      e.preventDefault();
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* keep going without capture */ }
+      const start = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY };
+      const hit = e.button === 0 && !spaceDown ? objectAt(e.clientX, e.clientY) : null;
+      if (hit) {
+        gesture = { ...start, mode: 'move', hit };
+      } else if (e.button === 1 || spaceDown || tool === 'pan') {
+        gesture = { ...start, mode: 'pan' };
+      } else {
+        gesture = { ...start, mode: tool };
+        const p = toImage(e.clientX, e.clientY);
+        draft = tool === 'draw' ? { type: 'draw', pts: [p] } : { type: tool, a: p, b: p };
+      }
+      updateCursor();
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!gesture) { updateCursor(e); return; }
+      if (e.pointerId !== gesture.id) return;
+      if (gesture.mode === 'pan' || gesture.mode === 'move') {
+        if (gesture.mode === 'pan') ensureSquareView();
+        const { s } = transform();
+        const dx = (e.clientX - gesture.x) / s;
+        const dy = (e.clientY - gesture.y) / s;
+        if (gesture.mode === 'pan') {
+          view.cx -= dx;
+          view.cy -= dy;
+        } else {
+          moveObject(gesture.hit, dx, dy);
+        }
+        gesture.x = e.clientX;
+        gesture.y = e.clientY;
+      } else if (gesture.mode === 'draw') {
+        const events = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
+        if (!events.length) events.push(e);
+        for (const ev of events) {
+          if (Math.hypot(ev.clientX - gesture.x, ev.clientY - gesture.y) < 2) continue;
+          draft.pts.push(toImage(ev.clientX, ev.clientY));
+          gesture.x = ev.clientX;
+          gesture.y = ev.clientY;
+        }
+      } else {
+        draft.b = toImage(e.clientX, e.clientY);
+        if (e.shiftKey && draft.type !== 'line') {
+          // shift: squares and circles
+          const dx = draft.b[0] - draft.a[0], dy = draft.b[1] - draft.a[1];
+          const side = Math.max(Math.abs(dx), Math.abs(dy));
+          draft.b = [draft.a[0] + Math.sign(dx || 1) * side, draft.a[1] + Math.sign(dy || 1) * side];
+        }
+      }
+      draw();
+    });
+
+    function endGesture(e, cancelled) {
+      if (!gesture || e.pointerId !== gesture.id) return;
+      const g = gesture;
+      gesture = null;
+      const moved = Math.hypot(e.clientX - g.x0, e.clientY - g.y0) > 3;
+      if (!cancelled) {
+        if (g.mode === 'move') {
+          if (moved) {
+            roundObject(g.hit);
+            commit();
+          }
+        } else if (g.mode === 'pan') {
+          if (moved) commit();
+        } else {
+          finishDraft();
+        }
+      }
+      draft = null;
+      updateCursor(e);
+      draw();
+    }
+    canvas.addEventListener('pointerup', (e) => endGesture(e, false));
+    canvas.addEventListener('pointercancel', (e) => endGesture(e, true));
+
+    canvas.addEventListener('dblclick', (e) => {
+      if (!editing || !image) return;
+      if (removeAt(e.clientX, e.clientY)) {
+        draw();
+        commit();
       }
     });
+
+    canvas.addEventListener('wheel', (e) => {
+      if (!editing || !image) return;
+      e.preventDefault();
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? H : 1;
+      const speed = e.ctrlKey ? 0.01 : 0.0015; // ctrlKey: trackpad pinch
+      zoomAt(e.clientX, e.clientY, Math.exp(e.deltaY * unit * speed));
+      clearTimeout(wheelTimer);
+      wheelTimer = setTimeout(commit, 300); // one history entry per wheel gesture
+    }, { passive: false });
+
+    const isTyping = (target) => target === urlInput || target === textInput;
+
+    window.addEventListener('keydown', (e) => {
+      if (!editing || isTyping(e.target)) return;
+      const key = e.key.toLowerCase();
+      const mod = e.metaKey || e.ctrlKey;
+      if (mod && key === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+      if (mod && key === 'y') { e.preventDefault(); redo(); return; }
+      if (mod || e.altKey) return;
+
+      if (e.key === ' ') {
+        e.preventDefault();
+        if (!spaceDown) { spaceDown = true; updateCursor(); }
+        return;
+      }
+      if (e.key === 'Escape') {
+        if (draft) { draft = null; gesture = null; updateCursor(); draw(); }
+        return;
+      }
+      const actions = {
+        h: () => setTool('pan'),
+        b: () => setTool('box'),
+        l: () => setTool('line'),
+        d: () => setTool('draw'),
+        e: () => setTool('ellipse'),
+        f: fullImage,
+        '+': () => zoomByKey(0.8),
+        '=': () => zoomByKey(0.8),
+        '-': () => zoomByKey(1.25),
+      };
+      if (actions[key]) {
+        e.preventDefault();
+        actions[key]();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.key === ' ') { spaceDown = false; updateCursor(); }
+    });
+
+    // paste an image URL to open it, or an img/#… link to edit it
+    window.addEventListener('paste', (e) => {
+      if (!editing || isTyping(e.target)) return;
+      const text = (e.clipboardData || window.clipboardData).getData('text').trim();
+      if (!text) return;
+      const link = text.indexOf('img/#');
+      if (link >= 0) {
+        history.pushState({ depth: depth() + 1 }, '', '#' + text.slice(link + 5).replace(/\)$/, ''));
+        onLocationChange();
+      } else if (/^(https?:)?\/\//i.test(text) || /\.(png|jpe?g|gif|webp|avif|svg)(\?|$)/i.test(text)) {
+        openImage(text);
+      }
+    });
+
+    // -------------------------------------------------------------------
+    // Panel controls
+    // -------------------------------------------------------------------
+    // keep focus off the buttons, so space and shortcuts never trigger one
+    panel.addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); });
+
+    toolButtons.forEach((b) => b.addEventListener('click', () => setTool(b.dataset.tool)));
+    document.getElementById('ann-button').addEventListener('click', addLabel);
+    document.getElementById('col-button').addEventListener('click', () => colorInput.click());
+    colorInput.addEventListener('change', () => setColor(colorInput.value));
+    weightInput.addEventListener('change', () => setWeight(weightInput.value));
+    document.getElementById('fit-button').addEventListener('click', fullImage);
+    document.getElementById('zoom-in-button').addEventListener('click', () => zoomByKey(0.8));
+    document.getElementById('zoom-out-button').addEventListener('click', () => zoomByKey(1.25));
+    undoButton.addEventListener('click', undo);
+    document.getElementById('redo-button').addEventListener('click', redo);
+    copyButton.addEventListener('click', copyLink);
+    document.getElementById('reset-button').addEventListener('click', reset);
+    urlInput.addEventListener('change', () => openImage(urlInput.value));
+    urlInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') urlInput.blur(); });
+    textInput.addEventListener('focus', () => (textInput.style.borderColor = 'black'));
+    textInput.addEventListener('blur', () => (textInput.style.borderColor = '#' + annotations.color));
+
+    window.addEventListener('hashchange', onLocationChange);
+    window.addEventListener('popstate', onLocationChange);
+    window.addEventListener('resize', resize);
+
+    // -------------------------------------------------------------------
+    // Start
+    // -------------------------------------------------------------------
+    resize();
+    syncPanel();
+    lastHash = location.hash;
+    const initial = parseHash();
+    if (initial && initial.url) {
+      if (inFrame) {
+        loadImage(initial.url, () => {
+          view = initial.view;
+          annotations = initial.annotations;
+          draw();
+        });
+      } else {
+        applyNow(initial);
+      }
+    }
+  })();
   </script>
 </body>
 </html>
